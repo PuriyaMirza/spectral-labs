@@ -44,7 +44,7 @@ body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body)
 .wrap{max-width:780px;margin:0 auto;display:grid;gap:12px}
 @media (min-width:900px){
   .wrap.lap{max-width:1240px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  .wrap.lap>.top,.wrap.lap>.keys{grid-column:1/-1}
+  .wrap.lap>.top,.wrap.lap>.dock{grid-column:1/-1}
 }
 
 /* header */
@@ -134,9 +134,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-vis
 .journal textarea{width:100%;min-height:58px;resize:vertical;font:16px/1.4 var(--f-body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .jline{margin:0;font-family:var(--f-mono);font-size:11.5px;line-height:1.55;color:var(--ink);background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 
-/* keys */
-.keys{position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;border-bottom:0;gap:10px;
+/* keys: the dock stays pinned to the bottom edge. On Phone it starts tucked away; the pads button rides on its top edge */
+.dock{position:sticky;bottom:0;z-index:5;display:grid;min-width:0}
+.dock.closed{min-height:calc(72px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.keys{border-radius:12px 12px 0 0;border-bottom:0;gap:10px;
   padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 24px -14px var(--shade)}
+.pads-tog{display:none;position:absolute;right:0;bottom:calc(100% + 10px);align-items:center;gap:3px;height:48px;padding:0 11px 0 13px;
+  border:1px solid var(--line);border-radius:999px;background:var(--module);color:var(--ink);box-shadow:0 8px 20px -10px var(--shade);
+  cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.wrap:not(.lap) .pads-tog{display:inline-flex}
+.dock.closed .pads-tog{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.pads-tog svg{display:block;flex:none}
+.pads-tog .root{stroke:var(--ren)}
+.pads-tog[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-accent)}
+.pads-tog[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.pads-tog:focus-visible{outline:2px solid var(--src);outline-offset:2px}
 .khead{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .hint{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 .oct{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums}
@@ -157,7 +169,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-vis
 .pd{font-family:var(--f-mono);font-size:11px;color:var(--muted);pointer-events:none}
 .dot{position:absolute;left:0;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid var(--ren);opacity:0;pointer-events:none}
 .pad.on .dot{opacity:1}
-@media (prefers-reduced-motion:no-preference){.pad{transition:background-color .06s}}
+@media (prefers-reduced-motion:no-preference){.pad{transition:background-color .06s}.pads-tog .chev{transition:transform .15s ease}}
 </style>
 </head>
 <body>
@@ -365,7 +377,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-vis
     <p class="note">Settings, captured tables and this note stay in this browser only.</p>
   </section>
 
-  <section class="module keys" aria-labelledby="t-play">
+  <div class="dock" id="dock">
+  <button class="pads-tog" id="pads-tog" type="button" aria-controls="keys" aria-expanded="true" aria-label="Pads" title="Hide pads">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="7" height="7" rx="1.8"/><rect class="root" x="11" y="2" width="7" height="7" rx="1.8"/><rect class="root" x="2" y="11" width="7" height="7" rx="1.8"/><rect x="11" y="11" width="7" height="7" rx="1.8"/></svg>
+    <svg class="chev" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3l4 4-4 4"/></svg>
+  </button>
+  <section class="module keys" id="keys" aria-labelledby="t-play">
     <div class="khead">
       <h2 class="tag play" id="t-play">Play</h2>
       <div class="keysel">
@@ -382,6 +399,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-vis
     </div>
     <div class="pads" id="pads"></div>
   </section>
+  </div>
 </main>
 
 <script>
@@ -1491,9 +1509,9 @@ const devSeg = $('dev-seg'), wrapEl = $('wrap');
 function applyDevice() {
   devSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.dev === S.device)));
   wrapEl.classList.toggle('lap', S.device === 'laptop');
-  updateStatus(); fitPads();
+  applyPads(); updateStatus(); fitPads();
 }
-devSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.device = b.dataset.dev; applyDevice(); scheduleSave(); }));
+devSeg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (S.device !== b.dataset.dev) padsOpen = false; S.device = b.dataset.dev; applyDevice(); scheduleSave(); }));
 
 /* ---------- UI: pads ---------- */
 // Key: root (0 = C … 11 = B) plus natural minor or major. Pads play root to root; the image score uses two octaves of the same scale
@@ -1520,7 +1538,7 @@ padYSel.addEventListener('change', () => { S.padYT = padYSel.value; updatePadHin
 padXSel.addEventListener('change', () => { S.padXT = padXSel.value; updatePadHint(); dirtyAudio = true; updateJournal(); scheduleSave(); });
 // Keep the whole Play panel (header + pads) at or under half the screen height; pads shrink to fit, never past 40 px
 function fitPads() {
-  const keysEl = padsEl.closest('.keys'); if (!keysEl) return;
+  const keysEl = padsEl.closest('.keys'); if (!keysEl || keysEl.hidden) return;
   const cs = getComputedStyle(padsEl), cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length || 2, rows = Math.ceil(8 / cols);
   const gap = parseFloat(cs.rowGap) || 8, vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   const chrome = keysEl.offsetHeight - padsEl.offsetHeight;
@@ -1669,6 +1687,23 @@ window.addEventListener('blur', () => {
   downKeys.forEach(m => unpress(m)); downKeys.clear();
   ptr.forEach(p => unpress(p.m)); ptr.clear();
 });
+
+/* ---------- UI: pads show / hide (Phone) ---------- */
+// Phone starts with the Play panel tucked away so the modules get the whole screen; the pads button brings it back.
+// Laptop always shows it. Held and latched notes keep sounding while it's hidden; a finger still on a pad is released.
+const dockEl = $('dock'), keysSec = $('keys'), padsTog = $('pads-tog');
+let padsOpen = false;
+function applyPads() {
+  const open = S.device === 'laptop' || padsOpen;
+  if (!open) {
+    ptr.forEach(p => unpress(p.m)); ptr.clear();
+    if (keysSec.contains(document.activeElement)) padsTog.focus();
+  }
+  keysSec.hidden = !open; dockEl.classList.toggle('closed', !open);
+  padsTog.setAttribute('aria-expanded', String(open)); padsTog.title = open ? 'Hide pads' : 'Show pads';
+  if (open) fitPads();
+}
+padsTog.addEventListener('click', () => { padsOpen = !padsOpen; applyPads(); });
 
 /* ---------- UI: journal ---------- */
 jNote.addEventListener('input', () => { updateJournal(); scheduleSave(); });
