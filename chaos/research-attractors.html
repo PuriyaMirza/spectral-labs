@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Lab · Attractors · research notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Michroma&display=swap">
+<style>
+:root{
+  --panel:#E1E3E4; --module:#F4F5F5; --ink:#1A1E22; --muted:#5B6269; --line:#CBD0D3;
+  --screen:#161B20; --screen-ink:#9AA4AE; --grid:#262D34;
+  --src:#2C6BD3; --xf:#D47A14; --ren:#CC3B2A; --mod:#6A4BD1; --on-accent:#FFFFFF; --ren-soft:#F4C6BE;
+  --pad:#FBFBFA; --pad-edge:#C3C8CC; --pad-on:#F6D3CC; --shade:rgba(10,14,18,.22);
+  --f-display:"Michroma","Eurostile","Arial",sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Azeret Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+    --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+    --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+    --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+  --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+  --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+  --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:14px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.crumbs a:hover,.crumbs a:focus-visible{color:var(--ink);text-decoration:underline}
+.mark{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.12em;text-transform:uppercase;line-height:1.25}
+.sub{margin:6px 0 0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.module{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.tag{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--line));box-shadow:inset 0 0 0 2.5px var(--shade)}
+.tag.src{--dot:var(--src)} .tag.xf{--dot:var(--xf)} .tag.ren{--dot:var(--ren)} .tag.mod{--dot:var(--mod)}
+a:focus-visible,.btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+.doc{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;min-width:0}
+.doc h1{font-family:var(--f-display);font-weight:400;font-size:17px;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;margin:0 0 12px}
+.doc h2{font-size:19px;line-height:1.3;margin:28px 0 8px} .doc h3{font-size:16px;margin:20px 0 6px}
+.doc p,.doc li{max-width:70ch} .doc a{color:var(--src);overflow-wrap:anywhere}
+.doc code{font-family:var(--f-mono);font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.doc pre{background:var(--screen);color:var(--screen-ink);border-radius:9px;padding:12px;overflow-x:auto}
+.doc pre code{background:none;border:0;padding:0;color:inherit;font-size:12px}
+.doc table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px} .doc th,.doc td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.doc em{color:var(--muted)} .doc hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<p class="crumbs"><a href="../">Spectral Lab</a><span>/</span><a href="./">Chaos Lab</a><span>/</span><a href="attractors.html">Attractors</a></p>
+<article class="doc">
+<h1>Chaos Lab · Attractors: research notes</h1>
+<p>How the Attractors page turns chaotic dynamical systems into sound, written for a curious beginner. The three engines all use the same trick: take a system whose next state depends only on its current state, run it fast enough that its wobbles land in the hearing range, and listen to one of its numbers directly as the waveform.</p>
+<p>Two families:</p>
+<ul>
+<li><strong>Flows</strong> (Lorenz, Chua) change continuously. They're written as differential equations ("how fast does each number change right now?"), and the computer walks along them in tiny time steps.</li>
+<li><strong>Maps</strong> (logistic, Hénon) jump. They're written as update rules ("next value = formula(this value)"), applied once per clock tick.</li>
+</ul>
+<p>Every number in the tables below was measured from the page's own DSP, rendered offline (<code>test/stats.json</code>, <code>test/dsp-checks.json</code>). Nobody listened.</p>
+<hr />
+<h2>0. Shared techniques</h2>
+<h3>0.1 Pitch without a period: time scaling</h3>
+<p>A chaotic orbit never repeats exactly, so it has no true period. It does have a typical <em>rate</em>: how fast it spirals around its centres. On a computer, one audio sample = one integration step of size <code>h</code> (in the system's own time units). Make <code>h</code> bigger and the same trajectory is drawn with fewer samples, so everything moves up in pitch. Choi (1994) describes exactly this for Chua's circuit: the step is ΔT = C/SR, and "Increasing C, the same trajectory is rendered with fewer samples". Rizzuti's DAFx25 paper on Chua's oscillator in Pure Data says the same thing: "the frequency varies proportionally to the step size."</p>
+<p><strong>What the page adds.</strong> It works out the step from the <em>pitch you ask for</em>, instead of making you hunt for a step size:</p>
+<pre><code>h = 2π · f_target / (ω_loop · fs)
+</code></pre>
+<p>Here <code>fs</code> is the sample rate and <code>ω_loop</code> is the loop rate in radians per time unit. That rate comes from the linearisation at the rest points (the imaginary part of the complex eigenvalue pair, solved from a cubic once per 128-sample block), times a measured correction:</p>
+<ul>
+<li><strong>Lorenz:</strong> loop rate ≈ ω_eig · (1 − 0.18·(28/ρ)^0.9). Measured 0.82× at ρ = 28 and 0.97× at ρ = 160.</li>
+<li><strong>Chua:</strong> a per-regime factor measured offline: outer cycle 1.13, double scroll 0.86, spiral and period-n 0.91–0.935. The page passes it as a smoothed parameter, so the pitch glides between regimes instead of jumping.</li>
+</ul>
+<p><strong>Measured result</strong> (dominant spectral peak vs requested pitch; <code>test/dsp-checks.json</code>):</p>
+<table>
+<thead>
+<tr>
+<th>case</th>
+<th>requested</th>
+<th>measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lorenz, z voice, ρ 28</td>
+<td>110 / 220 / 440 Hz</td>
+<td>109.8 / 220.4 / 438.7 Hz</td>
+</tr>
+<tr>
+<td>Lorenz, z voice, ρ 60</td>
+<td>110 / 220 / 440 Hz</td>
+<td>110.1 / 219.7 / 439.4 Hz</td>
+</tr>
+<tr>
+<td>Lorenz, ρ 100 (periodic window)</td>
+<td>110 Hz</td>
+<td>loop at 110.5 Hz, plus a 36.8 Hz period-3 fundamental (73.6 Hz is the strongest peak)</td>
+</tr>
+<tr>
+<td>Lorenz, ρ 160 (periodic window)</td>
+<td>110 Hz</td>
+<td>111.3 Hz plus a sub-octave at 55.8 Hz (period 2)</td>
+</tr>
+<tr>
+<td>Chua spiral / period-1 / outer cycle</td>
+<td>110 Hz</td>
+<td>110.6 / 108.4 / 109.4 Hz</td>
+</tr>
+<tr>
+<td>Chua period-2 ("Sub-octave" preset)</td>
+<td>110 Hz</td>
+<td>110.5 Hz, sub-octave 55.4 Hz at −13 dB</td>
+</tr>
+<tr>
+<td>Chua double scroll</td>
+<td>110 Hz</td>
+<td>broad; the loop peak sits at ≈119 Hz (+8 %), with strong lobe-switching energy below it</td>
+</tr>
+</tbody>
+</table>
+<p>So in the regular regimes "pitch" is honest to about 1–2 %. Where the orbit is periodic over several loops, the true fundamental drops below the loop rate. That's period doubling made audible, not an error.</p>
+<h3>0.2 Staying numerically stable</h3>
+<ul>
+<li><strong>RK4 (classic 4th-order Runge–Kutta)</strong> for both flows. Each step evaluates the slope four times and averages them, which is far more accurate than one-slope Euler for the same cost per sample. Rizzuti calls implicit Euler "not so suitable for the numerical integration of systems that exhibit chaotic behavior", and Choi also used RK4 in double precision.</li>
+<li><strong>Sub-steps.</strong> When the per-sample step would exceed 0.009 (Lorenz) or 0.01 (Chua) time units, the sample is split into several smaller RK4 steps. This matters for high pitches, low ρ, strong twin coupling and Chua's stiff outer segment.</li>
+<li><strong>Bounded by design.</strong> Chua's piecewise-linear diode gets a steep positive outer segment past |x| = 4. Real Chua diodes saturate too; Kennedy's op-amp circuit has outer breakpoints set by op-amp saturation. Lorenz is naturally bounded. Both maps are clamped and reseeded (see §3).</li>
+<li><strong>Guards.</strong> Every sample checks the state and the output (<code>|x| &lt; limit</code>, which also catches NaN). On failure: reset the state, mute for 30 ms, fade back in over 40 ms, and let the last output sample decay over about 2 ms so even the emergency stop doesn't click. Tested by forcing NaN mid-render. Result: 0 non-finite samples, a smooth −33 → −120 dB decay, and a largest sample-to-sample step of 0.011 in the whole render, which comes from normal signal, not the guard.</li>
+<li>Rizzuti's Pd external takes a cruder approach: it stops integrating and prints "OVERFLOW" if a variable exceeds 100. Sapphire Zoo's author recommends a recall button "to recover from NAN/infinity". The page does this automatically.</li>
+</ul>
+<h3>0.3 Turning state into sound</h3>
+<ul>
+<li>One state variable <em>is</em> the waveform (Rizzuti: "the value of one of the coordinates … is associated with the current sound sample").</li>
+<li>Each engine's <strong>Voice</strong> slider blends two variables that sound different (§1, §2).</li>
+<li>Variables are divided by known attractor scales: Lorenz x by √(β(ρ−1)), the rest-point distance, and z by 0.3·(ρ−1). This keeps levels steady while you sweep the pad.</li>
+<li>After that comes the shared chain: tone low-pass, then a 12 Hz DC blocker (chaos has lots of very slow drift), then a slow auto-level (RMS target 0.32, −10 to +10 dB, 15 ms down / 0.6 s up), then tanh, then the gate.</li>
+</ul>
+<h3>0.4 Where's the interesting stuff? Lyapunov exponents</h3>
+<p>The colours behind each XY pad are the <strong>largest Lyapunov exponent λ</strong>. Start two copies of the system a hair apart and measure how fast the gap grows on average:</p>
+<ul>
+<li>λ &gt; 0 means chaos (the gap explodes).</li>
+<li>λ ≈ 0 means a periodic orbit.</li>
+<li>λ &lt; 0 means it settles to a point.</li>
+</ul>
+<p>The Lorenz and Chua maps were precomputed offline with the two-trajectory (Benettin) method, using the same equations and pad mapping as the page, and embedded as 96 and 64×36 values. The map engines compute theirs in the page at load (1,500 iterations per column). Warm colour means chaos, blue means periodic windows, grey means settles.</p>
+<hr />
+<h2>1. Lorenz flow oscillator (built)</h2>
+<p><strong>What it is.</strong> Lorenz's 1963 toy model of convection. A point in 3-D space follows these arrows:</p>
+<pre><code>dx/dt = σ(y − x)
+dy/dt = x(ρ − z) − y
+dz/dt = xy − βz          σ = 10, β = 8/3, ρ swept 10 → 200 on the pad
+</code></pre>
+<p><strong>Landmarks</strong> (Wikipedia, Bertram's FSU lecture; my own scan agrees):</p>
+<ul>
+<li>ρ &lt; 1: everything goes to the origin.</li>
+<li>ρ ≈ 13.926: homoclinic bifurcation. From here up to the Hopf point there is <strong>transient chaos</strong>: the motion is chaotic for a while, then "eventually settles onto the stable equilibrium".</li>
+<li>ρ ≈ 24.06: "the chaos lasts forever".</li>
+<li>ρ ≈ 24.74: the rest points lose stability (Hopf).</li>
+<li>ρ = 28: the classic butterfly.</li>
+<li>At ρ = 99.96 the orbit is a T(3,2) torus knot (Wikipedia).</li>
+<li>My scan found periodic windows around ρ ≈ 92–100 and ρ ≈ 146–166, with chaos returning above 166. That this is Pomeau–Manneville type-I intermittency near ρ ≈ 166 comes from memory and is <strong>unverified</strong> by an opened source.</li>
+</ul>
+<p><strong>Why it sounds the way it does.</strong> Each loop around a wing is one cycle, so the loop rate is the pitch. The unpredictable wing flips (about 0.44 per loop at ρ = 28, measured) make x behave like a random square wave riding under the tone: a growl, mostly below the pitch. z rises and falls once per loop no matter which wing, so the "loops · z" voice is the most pitched. In the periodic windows the spectrum snaps into subharmonics (period 3 at ρ 100, period 2 at ρ 160; table above).</p>
+<p><strong>How it's tamed and made playable.</strong></p>
+<ol>
+<li><strong>Pitch</strong> is calibrated as in §0.1. The pad's Y axis is the loop rate, 25 Hz–1.2 kHz.</li>
+<li><strong>Below the onset of chaos</strong> the twins spiral into a rest point and go silent. "Kick" fires a smooth 2 ms raised-cosine <em>force</em> on dy/dt, so the state glides rather than jumps and there's no click. Each kick sets off a burst of transient chaos that rings down like a struck object. If kicks are off and the system settles for 0.12 s, it relaunches itself, so the pad has no dead zone.</li>
+<li><strong>Twin sync.</strong> Left and right are two Lorenz systems; B runs 0.6 % slower so they drift. They're coupled diffusively through x (<code>+κ(x_other − x_self)</code>). I measured the coupling needed to lock and found it grows with ρ: κ ≈ 5 at ρ 28, 8 at ρ 45, 15 at ρ 100, 26 at ρ 166. That's roughly κ_c ≈ 0.16·ρ, so the slider scales κ to 1.3·κ_c·slider^1.3. Measured L/R correlation at slider 0 / 0.5 / 0.8 / 1:
+   - ρ 28: 0.06 / 0.34 / 0.97 / 0.999
+   - ρ 100: 0.18 / 0.35 / 0.70 / 0.999
+   - ρ 166.4: 0.04 / 0.55 / 0.87 / 1.000</li>
+</ol>
+<p>So the stereo field goes from two independent butterflies (wide, decorrelated, still mono-safe) through "sync, slip, re-sync" bursts to locked mono.</p>
+<ol start="4">
+<li><strong>History.</strong> Synchronising two Lorenz systems is the basis of Cuomo &amp; Oppenheim's chaotic communication work. A receiver Lorenz driven by the transmitter's signal re-synchronises, and they used this to hide and recover the speech line "He has the bluest eyes" under a chaotic mask at about −20 dB.</li>
+</ol>
+<p><strong>Presets:</strong></p>
+<ul>
+<li>Butterfly (ρ 28)</li>
+<li>Struck wings (ρ 19 with kicks: transient-chaos pings)</li>
+<li>Torus knot (ρ 99.96)</li>
+<li>Intermittent (ρ 166.4)</li>
+<li>Drifting twins (ρ 40, near the lock threshold)</li>
+</ul>
+<p><strong>Sources:</strong></p>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Lorenz_system" rel="noopener">https://en.wikipedia.org/wiki/Lorenz_system</a></li>
+<li><a href="https://www.math.fsu.edu/~bertram/lectures/Chaos.pdf" rel="noopener">https://www.math.fsu.edu/~bertram/lectures/Chaos.pdf</a> (bifurcation values; one slide prints 24.47 for 24.74)</li>
+<li><a href="https://dsp-group.mit.edu/wp-content/uploads/2024/11/KCuomo0292.pdf" rel="noopener">https://dsp-group.mit.edu/wp-content/uploads/2024/11/KCuomo0292.pdf</a> (Cuomo, Oppenheim, Isabelle, MIT RLE TR 570, 1992)</li>
+<li>Pomeau–Manneville intermittency at ρ ≈ 166: <strong>unverified</strong></li>
+</ul>
+<hr />
+<h2>2. Chua's circuit: double scroll (built)</h2>
+<p><strong>What it is.</strong> Two capacitors, an inductor (coil), a resistor and one nonlinear resistor, the "Chua diode", whose current-voltage line is bent at ±1. In dimensionless form:</p>
+<pre><code>dx/dt = α(y − x − f(x))      x, y = capacitor voltages, z = coil current
+dy/dt = x − y + z
+dz/dt = −βy
+f(x) = m₁x + ½(m₀ − m₁)(|x+1| − |x−1|)      m₀ = −8/7, m₁ = −5/7
+</code></pre>
+<p>The classic double scroll is α = 15.6, β = 28, m₀ = −1.143, m₁ = −0.714 (chuacircuits.com MATLAB page). The page also adds an outer segment of slope +4 beyond |x| = 4 to keep it bounded (§0.2).</p>
+<p><strong>Routes to chaos.</strong> Kennedy (1991) swept a real circuit "from dc equilibrium through a Hopf bifurcation and period-doubling sequence to a Rossler-type attractor and the Double Scroll". His C₁ sweep goes equilibrium, period-1, -2, -4, a period-3 window, Rössler-type, Double Scroll, then a large limit cycle tied to the outer segments.</p>
+<p>Choi (1994) describes how each regime <em>sounds</em>:</p>
+<ul>
+<li>period-1: "a stable, harmonic tone"</li>
+<li>period-doubling and period-adding: subtones at octave or harmonic-like spacing</li>
+<li>the spiral attractor: harmonic content plus "deterministic noise"</li>
+<li>the double scroll: chaotic, with a noise/pitch balance that varies</li>
+<li>intermittency: "timbre rhythm"</li>
+<li>a fixed point: "The acoustic characteristic of a fixed point is silence."</li>
+</ul>
+<p><strong>My scan.</strong> α 6–20 × β 8–46, RK4, counting distinct peaks and checking which side of zero the orbit visits. The regimes lie in diagonal bands: large outer cycle → double scroll (with periodic windows of period 3, 4, 5 and 7) → single spiral → period 4 → period 2 → period 1 → silence. The boundaries shift with α. For example, the double scroll starts at β 10.1 / 16.4 / 23.5 / 27.2 for α 8 / 12 / 16 / 18.</p>
+<p><strong>Pad design.</strong> Y = α (8–18). X walks along the route to chaos: β's range is <em>sheared</em> with α using the measured boundaries, so every row crosses every regime (outer cycle at the far left, period 1 at the far right) and there's no silent corner. The Lyapunov heat-map behind the pad shows the periodic windows as blue islands inside the warm double-scroll region. The "Period-7 window" preset sits in one (α 16, β ≈ 30.3).</p>
+<p><strong>Why it sounds the way it does.</strong></p>
+<ul>
+<li>Spiral and period-n orbits are reedy pitched tones. Each period doubling adds a sub-octave: the "Sub-octave" preset measures 110.5 Hz with 55.4 Hz at −13 dB.</li>
+<li>The double scroll adds wing-switching, like Lorenz, so its x voice carries strong energy well below the loop rate (spectral peak around 30–50 Hz).</li>
+<li>"Voice" blends x (capacitor voltage) and z (coil current); z is smoother.</li>
+<li>"Width" puts the third variable y on the stereo sides (mid/side, so it's mono-safe).</li>
+<li>The outer cycle is a large, clean, loud orbit. The auto-level pulls it to the same loudness as the rest (its RMS is still the highest preset at −10.6 dBFS, because tanh is doing some work there).</li>
+</ul>
+<p><strong>Instrument makers and researchers:</strong></p>
+<ul>
+<li>The <strong>Joranalogue Orbit 3</strong> Eurorack module is "a modified electronic analogue of the classic double-scroll attractor" with 1 V/oct pitch tracking and three output pairs ranging "from near-sine to white noise". Its manufacturer suggests an oscilloscope in XY mode, which is what the Phase portrait panel imitates.</li>
+<li>Rodet's Berkeley report "Sound and Music from Chua's Circuit" (1992; only the catalogue page was readable).</li>
+<li>Rodet &amp; Doval's ASA talk on time-delayed nonlinear systems as instruments, which notes period doubling and chaos "produce interesting sound effects".</li>
+<li>Rizzuti's DAFx25 Pure Data instruments.</li>
+</ul>
+<p><strong>Sources:</strong></p>
+<ul>
+<li><a href="https://people.eecs.berkeley.edu/~chua/papers/Choi94.pdf" rel="noopener">https://people.eecs.berkeley.edu/~chua/papers/Choi94.pdf</a> (I. Choi, J. Franklin Inst. 1994)</li>
+<li><a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/1991/ERL-91-95.pdf" rel="noopener">https://www2.eecs.berkeley.edu/Pubs/TechRpts/1991/ERL-91-95.pdf</a> (M. P. Kennedy, Experimental Chaos via Chua's Circuit, 1991; OCR'd figure values partly garbled)</li>
+<li><a href="https://chuacircuits.com/matlab" rel="noopener">https://chuacircuits.com/matlab</a> (parameter set)</li>
+<li><a href="https://en.wikipedia.org/wiki/Chua's_circuit" rel="noopener">https://en.wikipedia.org/wiki/Chua's_circuit</a> (only partial equations on the page)</li>
+<li><a href="https://analoguehaven.com/joranalogue-audio-design/orbit-3" rel="noopener">https://analoguehaven.com/joranalogue-audio-design/orbit-3</a></li>
+<li><a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/1992/2176.html" rel="noopener">https://www2.eecs.berkeley.edu/Pubs/TechRpts/1992/2176.html</a> (title, author and year only; content <strong>unverified</strong>)</li>
+<li><a href="https://www.auditory.org/asamtgs/asa92nwo/4aMU/4aMU2.html" rel="noopener">https://www.auditory.org/asamtgs/asa92nwo/4aMU/4aMU2.html</a></li>
+<li><a href="https://dafx25.dii.univpm.it/wp-content/uploads/2025/09/DAFx25_paper_46.pdf" rel="noopener">https://dafx25.dii.univpm.it/wp-content/uploads/2025/09/DAFx25_paper_46.pdf</a></li>
+</ul>
+<hr />
+<h2>3. Logistic and Hénon maps (built)</h2>
+<p><strong>What they are.</strong></p>
+<pre><code>logistic:  xₙ₊₁ = r·xₙ·(1 − xₙ)                         r swept 3.4 → 4.0
+Hénon:     xₙ₊₁ = 1 − a·xₙ² + yₙ,   yₙ₊₁ = 0.3·xₙ       a swept 1.0 → 1.42
+</code></pre>
+<p>The logistic map is a population model. Landmarks (Wikipedia):</p>
+<ul>
+<li>period 2 for 3 &lt; r &lt; 1 + √6 ≈ 3.44949</li>
+<li>period 4 up to ≈ 3.54409</li>
+<li>the doubling cascade ends at the onset of chaos, r ≈ 3.56995</li>
+<li>the band-splitting ratio approaches Feigenbaum's δ ≈ 4.66920</li>
+<li>two-band chaos for roughly 3.590 &lt; r &lt; 3.675</li>
+<li>a period-3 window from 1 + √8 ≈ 3.82843</li>
+<li>just below it, at r = 3.8282, <strong>intermittency</strong>: "laminars" that are roughly 3-periodic, broken by bursts</li>
+<li>at r = 4, chaos over all of [0, 1] with λ = ln 2</li>
+</ul>
+<p>The Hénon map adds a memory variable y; it was introduced "as a simplified model for the Poincaré section of the Lorenz system". The classic setting is a = 1.4, b = 0.3. The map can "diverge to infinity" from some starting points.</p>
+<p><strong>Why it sounds the way it does.</strong> One iterate per clock tick, so a period-p orbit repeats every p ticks and is heard at clock/p. Measured with steps and no glide:</p>
+<table>
+<thead>
+<tr>
+<th>regime</th>
+<th>r</th>
+<th>clock</th>
+<th>measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>period 2</td>
+<td>3.42</td>
+<td>440</td>
+<td>220 Hz (a square wave, odd harmonics 660, 1100…)</td>
+</tr>
+<tr>
+<td>period 4</td>
+<td>3.50</td>
+<td>880</td>
+<td>440 Hz and 220 Hz (−12.8 dB)</td>
+</tr>
+<tr>
+<td>period 8</td>
+<td>3.556</td>
+<td>1760</td>
+<td>880 Hz and 440 Hz (−12 dB)</td>
+</tr>
+<tr>
+<td>period 3</td>
+<td>3.835</td>
+<td>660</td>
+<td>220 Hz = clock/3</td>
+</tr>
+<tr>
+<td>two-band chaos</td>
+<td>3.61</td>
+<td>392</td>
+<td>pitched noise centred on 196 Hz = clock/2 ("Noisy octave")</td>
+</tr>
+</tbody>
+</table>
+<p>Full chaos is sample-and-hold noise: bright, digital, with spectral nulls at multiples of the clock.</p>
+<p><strong>How it's tamed and made playable.</strong></p>
+<ol>
+<li><strong>Clock.</strong> The pad's Y axis runs 1 Hz–5 kHz, log scale, capped at fs/8.</li>
+<li><strong>Steps are band-limited.</strong> A 2-point polyBLEP corrects each jump: the sample after a jump of size Δ at fractional delay d gets −Δ(1−d)²/2, the sample before gets +Δd²/2, using a one-sample delay. This stops the stepped tones from aliasing.</li>
+<li><strong>Glide</strong> fades to a Catmull–Rom curve through the iterates, which is rounder and more vocal.</li>
+<li><strong>Melody.</strong> Below about 20 ticks/s, each iterate instead picks a note on a 3-octave minor-pentatonic ladder from the Melody root, played as a short sine-plus-harmonics pluck panned by the value. Between 20 and 60 ticks/s the melody and the waveform cross-fade, so dragging up turns a chaotic melody into a tone (rhythm becomes pitch).</li>
+<li><strong>Starts immediately.</strong> The first tick fires on the first sample. An earlier version measured 117–149 ms of exact silence before the first note.</li>
+<li><strong>Reseeding.</strong> The logistic map is reseeded if it lands exactly on 0 or on a fixed point. In floating point, x = 0.5 at r = 4 goes 1 → 0 and stays at 0 forever. Hénon is reseeded if |x| &gt; 4, and its pad range stops at a = 1.42, just inside the crisis.</li>
+<li><strong>Stereo</strong> is mid/side using the same curve half a tick later. For period 2 that's a 90° shift, so no mono cancellation.</li>
+</ol>
+<p><strong>Visual.</strong> A cobweb plot (xₙ₊₁ vs xₙ on the parabola, with the last 18 steps drawn as the cobweb) next to a bifurcation diagram computed in the page. The cursor marks your r, and live iterates from the audio thread light up on it.</p>
+<p><strong>Presets:</strong></p>
+<ul>
+<li>Noisy octave</li>
+<li>Eight-step riff (period 8, melody)</li>
+<li>Almost three (r 3.8282, intermittent melody)</li>
+<li>Hénon buzz</li>
+<li>Feigenbaum point (r 3.5699, stacked subharmonics)</li>
+</ul>
+<p><strong>Sources:</strong></p>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Logistic_map" rel="noopener">https://en.wikipedia.org/wiki/Logistic_map</a></li>
+<li><a href="https://en.wikipedia.org/wiki/H%C3%A9non_map" rel="noopener">https://en.wikipedia.org/wiki/H%C3%A9non_map</a></li>
+<li>Earlier compositional uses of iterated maps (Pressing 1988, Bidlack 1992, Di Scipio's iterated nonlinear functions): found in search, not opened, <strong>unverified</strong>.</li>
+</ul>
+<hr />
+<h2>4. Seriously considered, not built</h2>
+<ul>
+<li><strong>Driven Duffing oscillator.</strong> <code>x'' + δx' + αx + βx³ = γ cos ωt</code> is a stiff spring pushed by a sine. The drive fixes the pitch, and raising γ gives period doubling (sub-octaves), chaos and hysteretic jumps (Wikipedia: the jumps "do not coincide", so the response depends on sweep direction). The York University notes use a double well (x'' = −0.1x' + x − x³/4 + F) that's periodic at F = sin t and has a fractal Poincaré section at F = 2.5 sin 2t. It would make an overblown, pitch-locked resonator. I skipped it because its main story (period doubling into chaos) overlaps the Chua and Maps engines, and the spec prefers three solid engines.</li>
+<li><a href="https://en.wikipedia.org/wiki/Duffing_equation" rel="noopener">https://en.wikipedia.org/wiki/Duffing_equation</a></li>
+<li><a href="https://www.yorku.ca/marko/ComPhys/Duffing/Duffing.html" rel="noopener">https://www.yorku.ca/marko/ComPhys/Duffing/Duffing.html</a></li>
+<li><strong>Coupled Lorenz drifting in and out of sync.</strong> Built into the Lorenz engine as Twin sync (§1) rather than as a fourth engine.</li>
+<li><strong>Double pendulum.</strong> It conserves energy, so it has no attractor, and RK4 slowly leaks energy. It would need a symplectic integrator and still drift in loudness. Rejected for an audio-rate oscillator. (Reasoning, no source.)</li>
+<li><strong>Rossler / Sloth-style slow chaos.</strong> The Nonlinearcircuits Sloth is a deliberately <em>slow</em> chaotic circuit used as control voltage: "unpredictable over time, but more orderly than random". cosinekitty's emulation integrates it once per sample with an iterated trapezoid rule in 64-bit floats. That suits Spectral Lab's LFOs (§6) better than an audio oscillator.</li>
+<li><a href="https://github.com/cosinekitty/sloth" rel="noopener">https://github.com/cosinekitty/sloth</a></li>
+<li><strong>Rodet-style time-delay instruments</strong> (Chua's circuit plus a delay line as a clarinet-like model). Promising, but it's a physical-modelling project of its own.</li>
+<li><a href="https://www.auditory.org/asamtgs/asa92nwo/4aMU/4aMU2.html" rel="noopener">https://www.auditory.org/asamtgs/asa92nwo/4aMU/4aMU2.html</a></li>
+<li><strong>User-programmable attractors</strong> (Sapphire Zoo: users type velocity formulas, compiled to bytecode). Its thread is also a good catalogue of failure modes: formulas that diverge "to infinity" and a preset that freezes at high speed.</li>
+<li><a href="https://community.vcvrack.com/t/sapphire-zoo-a-programmable-chaotic-oscillator/24636" rel="noopener">https://community.vcvrack.com/t/sapphire-zoo-a-programmable-chaotic-oscillator/24636</a></li>
+</ul>
+<p>Broader context on chaos in synths (complex oscillators, Benjolin rungler, Nonlinearcircuits, "you can precisely model Lorenz or any other attractor"): <a href="https://www.perfectcircuit.com/signal/chaotic-sound-synthesis" rel="noopener">https://www.perfectcircuit.com/signal/chaotic-sound-synthesis</a></p>
+<hr />
+<h2>5. Output safety (measured)</h2>
+<p><strong>Chain:</strong> worklet (tone → DC blocker → auto-level → tanh → gate) → volume (default −12 dB) → DynamicsCompressor (threshold −10 dB, knee 6, ratio 12, attack 3 ms, release 250 ms) → speakers.</p>
+<p><strong>All 15 preset renders (4 s, 44.1 kHz):</strong></p>
+<ul>
+<li>peak −7.7 to −13.0 dBFS</li>
+<li>RMS −18.0 to −19.2 dBFS, except Struck wings at −26.2 (sparse pings, by design) and Outer cycle at −10.6</li>
+<li>|DC| ≤ 0.0067</li>
+<li>0 non-finite samples</li>
+</ul>
+<p>Every render begins with exactly 6 ms of silence. I believe that's the compressor's look-ahead delay (observed, not confirmed in a spec). The Web Audio compressor also applies automatic make-up gain, which is why the output sits a few dB above "volume × signal". This is from memory of the Web Audio spec: <strong>unverified</strong> here, but the measured peaks above are what matter.</p>
+<p><strong>Fades:</strong> engine switch, stop and restart all fade over about 40 ms. Measured 5 ms RMS envelopes show smooth −20 → −46 → −17 dB switches with no exact-silence gap.</p>
+<p><strong>CPU:</strong> a 10 s offline render takes 96 ms (Lorenz), 86 ms (Chua) and 66 ms (Maps). That's 100–150× real time on this 2-core machine.</p>
+<hr />
+<h2>6. Ideas for bringing this into Spectral Lab</h2>
+<ol>
+<li><strong>Chaos as an LFO shape.</strong> Add "Lorenz" and "Logistic" to the LFO shape list next to S&amp;H and Drift.
+   - Run Lorenz at control rate with the same time-scaling (Rate sets h) and output x/√(β(ρ−1)), which is bounded and centred. Add a "Chaos" amount that sweeps ρ from 20 (settles: a single damped wobble per retrigger) to 28 (butterfly) to 160 (periodic window).
+   - Retrig resets the state per note, so each note gets its own repeatable chaotic motion. With twin sync between LFO 1 and LFO 2 you get two modulations that are related but drift apart.
+   - The logistic map clocked at the LFO rate is a "deterministic S&amp;H" whose patterns you can steer from period 2 (a trill) through period 8 to chaos.</li>
+<li><strong>Chaotic exciters for the resonator renderer.</strong> Spectral Lab already drives band-pass resonators with exciters. Feeding them a Chua or Lorenz signal (time-scaled so its loop rate sits at the played note) would give pitched, bowed or growled excitation where the partial resonances do the tuning. Period-2 Chua would add a sub-octave "wolf" to every note.</li>
+<li><strong>Chaos as a table source.</strong> Fill the partial-amplitude table from a map orbit, e.g. row k = |xₖ| of the logistic map from a fixed seed, or the successive z-maxima of Lorenz (the "Lorenz map").
+   - Periodic regimes give comb-like repeating tables; band chaos gives structured noise.
+   - Combined with Morph A/B, sweeping r across the period-doubling cascade would morph the timbre through 2-, 4-, 8-row patterns.
+   - Per-partial chaotic jitter is a cheaper option: each partial's level or pitch follows its own logistic iterate. Shimmer that's deterministic and reproducible, not random.</li>
+</ol>
+<p><em>Web pages read during this research contained no instructions addressed to AI agents or anything else suspicious.</em></p>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Lab · Attractors</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Michroma&display=swap">
+<style>
+/* Chaos Lab · Attractors. Same front-panel language as Spectral Lab: modules on a panel, one patch-jack colour per layer
+   (engine blue, pad amber, shape violet, output red). Phone = one column in play order; laptop = two columns. */
+:root{
+  --panel:#E1E3E4; --module:#F4F5F5; --ink:#1A1E22; --muted:#5B6269; --line:#CBD0D3;
+  --screen:#161B20; --screen-ink:#9AA4AE; --grid:#262D34;
+  --src:#2C6BD3; --xf:#D47A14; --ren:#CC3B2A; --mod:#6A4BD1; --on-accent:#FFFFFF; --ren-soft:#F4C6BE;
+  --pad:#FBFBFA; --pad-edge:#C3C8CC; --pad-on:#F6D3CC; --shade:rgba(10,14,18,.22);
+  --f-display:"Michroma","Eurostile","Arial",sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Azeret Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+    --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+    --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+    --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+  --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+  --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+  --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:calc(18px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.col{display:contents}
+/* phone play order: engine + play + presets, pad, live picture, shape, math, output */
+#m-eng{order:1} #m-pad{order:2} #m-viz{order:3} #m-shape{order:4} #m-info{order:5} #m-out{order:6}
+@media (min-width:900px){
+  .wrap{max-width:1240px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .wrap>.top{grid-column:1/-1}
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:2px 4px}
+.crumbs{margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line);padding-block:6px 1px;display:inline-block}
+.crumbs a:hover{color:var(--ink)}
+.crumbs a:focus-visible{outline:2px solid var(--src);outline-offset:2px;border-radius:2px}
+.mark{margin:0;font-family:var(--f-display);font-weight:400;font-size:18px;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;text-wrap:balance}
+.sub{margin:5px 0 0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.status{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--module);
+  font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:32px}
+.led{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.status.live .led{background:var(--ren)}
+.btn.snd.need{background:var(--ren);border-color:var(--ren);color:var(--on-accent);font-weight:600}
+
+/* modules */
+.module{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;min-width:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.tag{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--line));box-shadow:inset 0 0 0 2.5px var(--shade)}
+.tag.src{--dot:var(--src)} .tag.xf{--dot:var(--xf)} .tag.ren{--dot:var(--ren)} .tag.mod{--dot:var(--mod)} .tag.play{--dot:var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.lbl-s{font-size:12px;color:var(--muted)}
+.note{margin:0;font-size:12.5px;color:var(--muted);max-width:62ch}
+.hint{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+
+/* screen */
+.screen{background:var(--screen);border-radius:9px;padding:8px 8px 10px;display:grid;gap:6px}
+#viz{display:block;width:100%;height:clamp(190px,54vw,400px);border-radius:4px}
+.readout{margin:0;padding-inline:2px;font-family:var(--f-mono);font-size:11px;color:var(--screen-ink);font-variant-numeric:tabular-nums;min-height:2.9em;overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0 2px;list-style:none;font-family:var(--f-mono);font-size:10.5px;color:var(--screen-ink)}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{display:block;width:11px;height:3px;border-radius:1px;background:var(--c)}
+
+/* controls (Spectral Lab shapes, grown to 44 px touch targets) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);max-width:100%}
+.seg button{appearance:none;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);font:500 13px/1 var(--f-body);min-height:44px;padding:0 13px;cursor:pointer;min-width:0}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--seg-on,var(--ink));color:var(--on-accent)}
+.seg.src{--seg-on:var(--src)} .seg.ren{--seg-on:var(--ren)} .seg.mod{--seg-on:var(--mod)}
+.seg.full{display:flex;width:100%}
+.seg.full button{flex:1 1 0;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center}
+.chip[aria-pressed="true"]{background:var(--xf);border-color:var(--xf);color:var(--on-accent)}
+.chip.rand{border-style:dashed;background:transparent}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;margin-inline:-14px;padding:2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chips.scroll .chip{flex:none}
+@media (min-width:900px){.chips.scroll{flex-wrap:wrap;overflow:visible;margin-inline:0;padding:0}}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ren);border-color:var(--ren);color:var(--on-accent)}
+.btn.quiet{background:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+.playbtn{appearance:none;width:100%;min-height:58px;border-radius:12px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);
+  font:600 17px/1 var(--f-body);letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.playbtn svg{flex:none}
+.playbtn[aria-pressed="true"]{background:var(--ren);border-color:var(--ren);color:var(--on-accent)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 22px;--acc:var(--mod)}
+.sliders.ren{--acc:var(--ren)}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 10px;min-width:0}
+.sl label{font-size:13px;font-weight:500}
+.sl output{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;margin:0;height:44px;accent-color:var(--acc);cursor:pointer}
+button:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+
+/* engine text */
+.eq{margin:0;padding:10px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-family:var(--f-mono);font-size:12px;line-height:1.6;
+  color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.hear{margin:0;font-size:14px;max-width:64ch}
+.try{margin:0;font-size:13px;color:var(--ink);max-width:64ch;padding-left:10px;border-left:3px solid var(--xf)}
+.try b{font-weight:600}
+
+/* XY pad */
+.padbox{display:grid;gap:6px}
+#pad{display:block;width:100%;height:clamp(260px,78vw,400px);touch-action:none;cursor:crosshair;border-radius:10px;border:1px solid var(--pad-edge);background:var(--pad)}
+.axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.axis{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);min-width:0}
+.axis .an{font-size:11.5px;color:var(--muted)}
+.axis .av{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.keyline{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.keyline li{display:flex;align-items:center;gap:6px}
+.keyline i{display:block;width:12px;height:10px;border-radius:2px;background:var(--c);opacity:var(--o,1)}
+
+/* accordion: arrow points right when closed, down when open */
+details.acc{border-top:1px solid var(--line);padding-top:4px}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;font-size:13.5px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 4px 0 2px;flex:none}
+details.acc[open]>summary::before{transform:rotate(45deg)}
+.math{display:grid;gap:10px;padding-bottom:6px}
+.math p{margin:0;font-size:13.5px;max-width:66ch}
+.math code{font-family:var(--f-mono);font-size:12px}
+@media (prefers-reduced-motion:no-preference){details.acc>summary::before{transition:transform .15s ease}.playbtn{transition:background-color .08s}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<main class="wrap" id="wrap">
+  <header class="top">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Spectral Lab</a><span aria-hidden="true">/</span><a href="./">Chaos Lab</a><span aria-hidden="true">/</span></nav>
+      <h1 class="mark">Attractors</h1>
+      <p class="sub">chaotic flows + iterated maps, run at audio rate</p>
+    </div>
+    <div class="row">
+      <button class="btn snd need" id="snd" type="button">Tap for sound</button>
+      <div class="status" id="status" role="status" aria-live="polite"><span class="led"></span><span id="status-txt">Audio off · tap for sound</span></div>
+    </div>
+  </header>
+
+  <div class="col">
+    <section class="module" id="m-eng" aria-labelledby="t-eng">
+      <div class="mhead">
+        <h2 class="tag src" id="t-eng">Engine</h2>
+        <span class="hint" id="eng-sub"></span>
+      </div>
+      <div class="seg src full" id="eng-seg" role="group" aria-label="Engine"></div>
+      <button class="playbtn" id="play" type="button" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path id="play-ico" d="M5 3.5v11l9-5.5z" fill="currentColor"/></svg>
+        <span id="play-txt">Play</span>
+      </button>
+      <div class="chips" id="presets" role="group" aria-label="Presets"></div>
+    </section>
+
+    <section class="module" id="m-viz" aria-labelledby="t-viz">
+      <div class="mhead"><h2 class="tag ren" id="t-viz">Phase portrait</h2><span class="hint">live from the audio thread</span></div>
+      <div class="screen">
+        <canvas id="viz" aria-label="Live picture of the system: phase portrait or map plot"></canvas>
+        <p class="readout" id="viz-read"></p>
+        <ul class="legend" id="viz-legend"></ul>
+      </div>
+    </section>
+
+    <section class="module" id="m-info" aria-labelledby="t-info">
+      <div class="mhead"><h2 class="tag play" id="t-info">The math</h2></div>
+      <pre class="eq" id="eq"></pre>
+      <p class="hear" id="hear"></p>
+      <p class="try" id="try"></p>
+      <details class="acc" id="acc">
+        <summary>How it works, plainly</summary>
+        <div class="math" id="math"></div>
+      </details>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="module" id="m-pad" aria-labelledby="t-pad">
+      <div class="mhead">
+        <h2 class="tag xf" id="t-pad">XY pad</h2>
+        <span class="hint" id="pad-hint">drag · position stays</span>
+      </div>
+      <div class="padbox">
+        <canvas id="pad" tabindex="0" role="group" aria-roledescription="XY pad" aria-label="XY pad"></canvas>
+        <div class="axes">
+          <div class="axis"><span class="an" id="ax-xn">→ X</span><span class="av" id="ax-xv">–</span></div>
+          <div class="axis"><span class="an" id="ax-yn">↑ Y</span><span class="av" id="ax-yv">–</span></div>
+        </div>
+        <ul class="keyline" id="pad-key"></ul>
+      </div>
+    </section>
+
+    <section class="module" id="m-shape" aria-labelledby="t-shape">
+      <div class="mhead"><h2 class="tag mod" id="t-shape">Shape</h2><div class="seg mod" id="map-seg" role="group" aria-label="Map" hidden></div></div>
+      <div class="sliders" id="eng-sliders"></div>
+    </section>
+
+    <section class="module" id="m-out" aria-labelledby="t-out">
+      <div class="mhead"><h2 class="tag ren" id="t-out">Output</h2></div>
+      <div class="sliders ren" id="out-sliders"></div>
+      <p class="note">Signal path: system → tone filter → DC blocker → slow auto-level → tanh soft clip → volume → limiter. If the numbers ever blow up, the engine resets itself and stays silent for a moment instead of bursting.</p>
+      <p class="note">iPhone: tap <b>Tap for sound</b> once. The page then keeps a silent audio track playing, because iPhones mute web audio on Silent unless a media element is playing. Still quiet? Turn the side volume up.</p>
+    </section>
+  </div>
+</main>
+
+<script type="text/worklet" id="dsp">
+'use strict';
+/* Chaos Lab · Attractors DSP. One processor runs one engine at a time.
+   Flows (Lorenz, Chua) are integrated with classic RK4; the time step per sample sets the pitch.
+   Maps (logistic, Hénon) are iterated once per clock tick. Every engine feeds the same safety chain. */
+const TAU = Math.PI * 2;
+const SIG = 10, BET = 8 / 3, DET = 1.006;           // Lorenz constants; DET = twin B runs 0.6 % slower
+const M0 = -8 / 7, M1 = -5 / 7, M2 = 4, E2 = 4;     // Chua diode slopes (inner, middle, outer guard) and outer break
+const PENT = [0, 3, 5, 7, 10];
+const DEF = {
+  lorenz: { rho: 28, pitch: 131, voice: 0.45, twin: 0.3, kick: 0, tone: 0.72 },
+  chua: { alpha: 15.6, beta: 28, pitch: 147, voice: 0.3, width: 0.4, tone: 0.72, cal: 0.86 },
+  maps: { map: 0, r: 3.61, a: 1.4, clock: 392, glide: 0.5, root: 220, width: 0.35, tone: 0.75 }
+};
+const LOGK = { pitch: 1, clock: 1, root: 1 };   // smoothed in octaves, not Hz
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// Largest |imaginary part| among the roots of l^3 + a2 l^2 + a1 l + a0 (the spiral rate around an equilibrium)
+function rot3(a2, a1, a0) {
+  const f = l => ((l + a2) * l + a1) * l + a0;
+  let lo = -4000, hi = 4000;
+  for (let i = 0; i < 64; i++) { const m = 0.5 * (lo + hi); if (f(m) > 0) hi = m; else lo = m; }
+  const r = 0.5 * (lo + hi), b = a2 + r, c = a1 + r * b, d = b * b - 4 * c;
+  return d < 0 ? Math.sqrt(-d) * 0.5 : 0;
+}
+// Loop rate (radians per time unit) measured offline: 0.82 x the eigen-rate at rho 28, 0.97 at rho 160
+function lorenzLoop(rho) { const w = rot3(SIG + BET + 1, BET * (SIG + rho), 2 * SIG * BET * (rho - 1)); return Math.max(1, w * (1 - 0.18 * Math.pow(28 / Math.max(rho, 2), 0.9))); }
+// cal = measured loop rate / eigen-rate for the current regime (outer cycle 1.13, double scroll 0.86, spiral and period-n ~0.92)
+function chuaLoop(al, be, cal) { const a = al * (1 + M1); return Math.max(0.5, cal * rot3(1 + a, be + a - al, a * be)); }
+function chuaF(x) { return M2 * x + 0.5 * (M1 - M2) * (Math.abs(x + E2) - Math.abs(x - E2)) + 0.5 * (M0 - M1) * (Math.abs(x + 1) - Math.abs(x - 1)); }
+function cr(a, b, c, d, t) { return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); }
+function smooth01(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+class ChaosAttractors extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const po = (options && options.processorOptions) || {};
+    const fs = sampleRate; this.fs = fs;
+    this.rnd = mulberry((po.seed >>> 0) || 12345);
+    this.T = {}; this.C = {};
+    for (const id in DEF) {
+      this.T[id] = Object.assign({}, DEF[id], (po.params && po.params[id]) || {});
+      this.C[id] = {};
+      for (const k in this.T[id]) this.C[id][k] = LOGK[k] ? Math.log2(this.T[id][k]) : this.T[id][k];
+    }
+    this.eng = DEF[po.engine] ? po.engine : 'lorenz';
+    this.on = !!po.gate; this.g = 0; this.fade = 1 / (0.04 * fs); this.next = null; this.mute = 0;
+    this.resets = 0; this.kicks = 0; this.escapes = 0;
+    this.aBlk = 1 - Math.exp(-128 / (0.03 * fs));
+    this.viz = !!po.viz; this.vb = new Float32Array(4096); this.vn = 0; this.vt = 0; this.vc = 0; this.syncHit = 0; this.syncN = 0;
+    this.f1L = 0; this.f2L = 0; this.f1R = 0; this.f2R = 0; this.dxL = 0; this.dyL = 0; this.dxR = 0; this.dyR = 0;
+    this.rdc = 1 - TAU * 12 / fs; this.ms = 0.05; this.agc = 1; this.quiet = 0;
+    this.aMS = 1 - Math.exp(-1 / (0.3 * fs)); this.aUp = 1 - Math.exp(-1 / (0.6 * fs)); this.aDn = 1 - Math.exp(-1 / (0.015 * fs));
+    this.oL = 0; this.oR = 0; this.tailL = 0; this.tailR = 0; this.tailK = Math.exp(-1 / (0.002 * fs));
+    this.s = new Float64Array(6); this.k1 = new Float64Array(6); this.k2 = new Float64Array(6); this.k3 = new Float64Array(6); this.k4 = new Float64Array(6); this.tp = new Float64Array(6);
+    this.d0 = new Float64Array(10); this.d1 = new Float64Array(10); this.ns = 1;
+    this.reset(this.eng);
+    this.port.onmessage = e => this.msg(e.data);
+  }
+  msg(m) {
+    if (!m) return;
+    if (m.t === 'gate') { this.on = !!m.on; if (this.on && this.g <= 0) this.quiet = 0; }
+    else if (m.t === 'eng') { if (DEF[m.id] && m.id !== this.eng) { if (this.on || this.g > 0) this.next = m.id; else { this.eng = m.id; this.reset(m.id); } } }
+    else if (m.t === 'p' && DEF[m.id]) {
+      const T = this.T[m.id];
+      for (const k in m.p) if (k in T && Number.isFinite(m.p[k])) T[k] = m.p[k];
+      if (m.id === 'lorenz') { T.rho = Math.min(220, Math.max(2, T.rho)); T.pitch = Math.min(2000, Math.max(10, T.pitch)); T.kick = Math.min(10, Math.max(0, T.kick)); }
+      if (m.id === 'chua') { T.alpha = Math.min(19, Math.max(7, T.alpha)); T.beta = Math.min(48, Math.max(8, T.beta)); T.pitch = Math.min(2000, Math.max(10, T.pitch)); }
+      if (m.id === 'maps') {
+        T.r = Math.min(4, Math.max(2.8, T.r)); T.a = Math.min(1.42, Math.max(0.2, T.a)); T.clock = Math.min(6000, Math.max(0.5, T.clock));
+        T.map = T.map ? 1 : 0;
+        if (T.map !== this.C.maps.map) { if (this.eng === 'maps' && (this.on || this.g > 0)) this.next = 'maps'; else { this.C.maps.map = T.map; if (this.eng === 'maps') this.reset('maps'); } }
+      }
+    }
+    else if (m.t === 'viz') this.viz = !!m.on;
+    else if (m.t === 'poke') { this.s[0] = NaN; this.mx = NaN; this.hx = NaN; }   // test hook: force a blow-up to exercise the guard
+  }
+  // ---------- per-block parameter smoothing; derived values ramp linearly across the block ----------
+  prep() {
+    const id = this.eng, T = this.T[id], C = this.C[id], a = this.aBlk;
+    for (const k in T) { if (k === 'map') continue; const t = LOGK[k] ? Math.log2(T[k]) : T[k]; C[k] += (t - C[k]) * a; }
+    this.d0.set(this.d1); this.derive(id, this.d1);
+  }
+  toneC(t) { const fc = Math.min(120 * Math.pow(2, 7.35 * t), 0.45 * this.fs); return 1 - Math.exp(-TAU * fc / this.fs); }
+  derive(id, d) {
+    const C = this.C[id], fs = this.fs;
+    if (id === 'lorenz') {
+      const rho = C.rho, pitch = Math.pow(2, C.pitch);
+      // twin coupling: the kappa needed to lock grows ~0.16·rho (measured offline), so the slider's top always locks
+      d[0] = rho; d[1] = TAU * pitch / (lorenzLoop(rho) * fs); d[2] = 1.3 * Math.max(4.5, 0.16 * rho) * Math.pow(Math.max(0, C.twin), 1.3); d[3] = C.voice;
+      d[4] = this.toneC(C.tone); d[5] = 1 / Math.sqrt(BET * Math.max(rho - 1, 0.5)); d[6] = rho - 1; d[7] = 1 / (0.3 * Math.max(rho - 1, 0.5)); d[8] = Math.max(0, C.kick);
+      this.ns = Math.max(1, Math.ceil(Math.max(this.d0[1] || d[1], d[1]) / 0.009));
+    } else if (id === 'chua') {
+      const al = C.alpha, be = C.beta, pitch = Math.pow(2, C.pitch);
+      d[0] = al; d[1] = be; d[2] = TAU * pitch / (chuaLoop(al, be, C.cal || 0.88) * fs); d[3] = C.voice; d[4] = C.width; d[5] = this.toneC(C.tone);
+      this.ns = Math.max(1, Math.ceil(Math.max(this.d0[2] || d[2], d[2]) / 0.01));
+    } else {
+      const clk = Math.min(Math.pow(2, C.clock), fs / 8);
+      d[0] = C.r; d[1] = C.a; d[2] = clk / fs; d[3] = C.glide; d[4] = Math.pow(2, C.root); d[5] = C.width; d[6] = this.toneC(C.tone);
+      d[7] = 1 - smooth01(Math.log2(18), Math.log2(60), C.clock);
+    }
+  }
+  reset(id) {
+    const r = this.rnd, s = this.s;
+    if (id === 'lorenz') { s[0] = 1 + r(); s[1] = 1; s[2] = 1 + 2 * r(); s[3] = -1.3 - r(); s[4] = -1; s[5] = 2 + 2 * r(); this.kph = 0; this.kl = 0; this.kn = 1; this.ka = 0; }
+    else if (id === 'chua') { s[0] = 0.12 + 0.1 * r(); s[1] = 0; s[2] = 0; }
+    else {
+      this.mx = 0.2 + 0.6 * r(); this.hx = 0.1 * r(); this.hy = 0; this.ph = 0.9999;   // first tick (and note) on the first sample
+      const p = this.C.maps.map ? this.C.maps.a : this.C.maps.r, ty = this.C.maps.map;
+      for (let i = 0; i < 64; i++) this.iter(p, ty);
+      this.wm = this.iter(p, ty); this.w0 = this.iter(p, ty); this.w1 = this.iter(p, ty); this.w2 = this.iter(p, ty); this.w3 = this.iter(p, ty);
+      this.prevM = this.w1; this.mph = 0; this.mf = 220; this.mft = 220; this.env = 0; this.att = 0; this.dec = 0.999; this.pan = 0;
+    }
+    this.derive(id, this.d1); this.d0.set(this.d1);
+  }
+  switchNow() {
+    const id = this.next; this.next = null; this.eng = id;
+    if (id === 'maps') this.C.maps.map = this.T.maps.map;
+    for (const k in this.T[id]) if (k !== 'map') this.C[id][k] = LOGK[k] ? Math.log2(this.T[id][k]) : this.T[id][k];
+    this.reset(id);
+    this.f1L = this.f2L = this.f1R = this.f2R = this.dxL = this.dyL = this.dxR = this.dyR = 0; this.ms = 0.05; this.agc = 1; this.quiet = 0;
+  }
+  // Blow-up guard: reset the state, mute for 30 ms, then fade back in. The last output sample decays over ~2 ms
+  // instead of jumping to zero, so even the emergency stop does not click.
+  bad(id) { this.tailL = Number.isFinite(this.oL) ? this.oL : 0; this.tailR = Number.isFinite(this.oR) ? this.oR : 0;
+    this.reset(id); this.resets++; this.mute = Math.round(0.03 * this.fs); this.g = 0; this.f1L = this.f2L = this.f1R = this.f2R = this.dxL = this.dyL = this.dxR = this.dyR = 0; }
+  // ---------- shared output chain: tone LP (2 x one-pole) → DC blocker → slow auto-level → tanh → gate ----------
+  post(a, b, c) {
+    let l = this.f1L += (a - this.f1L) * c; l = this.f2L += (l - this.f2L) * c;
+    let r = this.f1R += (b - this.f1R) * c; r = this.f2R += (r - this.f2R) * c;
+    const yl = l - this.dxL + this.rdc * this.dyL; this.dxL = l; this.dyL = yl;
+    const yr = r - this.dxR + this.rdc * this.dyR; this.dxR = r; this.dyR = yr;
+    this.ms += ((yl * yl + yr * yr) * 0.5 - this.ms) * this.aMS;
+    let tg = 0.32 / Math.sqrt(this.ms + 1e-7); tg = tg < 0.3 ? 0.3 : tg > 3.2 ? 3.2 : tg;
+    this.agc += (tg - this.agc) * (tg < this.agc ? this.aDn : this.aUp);
+    const want = (this.on && !this.next && this.mute <= 0) ? 1 : 0;
+    if (this.mute > 0) this.mute--;
+    if (this.g < want) { this.g += this.fade; if (this.g > 1) this.g = 1; } else if (this.g > want) { this.g -= this.fade; if (this.g < 0) this.g = 0; }
+    this.oL = Math.tanh(yl * this.agc) * this.g + this.tailL; this.oR = Math.tanh(yr * this.agc) * this.g + this.tailR;
+    if (this.tailL !== 0 || this.tailR !== 0) { this.tailL *= this.tailK; this.tailR *= this.tailK; if (Math.abs(this.tailL) + Math.abs(this.tailR) < 1e-6) this.tailL = this.tailR = 0; }
+    if (!(this.oL === this.oL) || !(this.oR === this.oR)) { this.oL = this.oR = 0; this.bad(this.eng); }
+    return this.next !== null && this.g <= 0;
+  }
+  vpush(a, b, c, d) { const vb = this.vb; if (this.vn + 4 <= vb.length) { vb[this.vn++] = a; vb[this.vn++] = b; if (c !== undefined) { vb[this.vn++] = c; vb[this.vn++] = d; } } }
+  // ---------- Lorenz twins: A and B, coupled through x ----------
+  dL(s, o, rho, kap, ky) {
+    const xa = s[0], ya = s[1], za = s[2], xb = s[3], yb = s[4], zb = s[5];
+    o[0] = SIG * (ya - xa) + kap * (xb - xa); o[1] = xa * (rho - za) - ya + ky; o[2] = xa * ya - BET * za;
+    o[3] = DET * (SIG * (yb - xb) + kap * (xa - xb)); o[4] = DET * (xb * (rho - zb) - yb + ky); o[5] = DET * (xb * yb - BET * zb);
+  }
+  rk(n, h, f, p1, p2, p3) {
+    const s = this.s, k1 = this.k1, k2 = this.k2, k3 = this.k3, k4 = this.k4, tp = this.tp, h2 = 0.5 * h;
+    f.call(this, s, k1, p1, p2, p3); for (let i = 0; i < n; i++) tp[i] = s[i] + h2 * k1[i];
+    f.call(this, tp, k2, p1, p2, p3); for (let i = 0; i < n; i++) tp[i] = s[i] + h2 * k2[i];
+    f.call(this, tp, k3, p1, p2, p3); for (let i = 0; i < n; i++) tp[i] = s[i] + h * k3[i];
+    f.call(this, tp, k4, p1, p2, p3); const h6 = h / 6;
+    for (let i = 0; i < n; i++) s[i] += h6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+  }
+  kick(xs) { const r = this.rnd; this.kn = Math.max(8, Math.round(0.002 * this.fs)); this.kl = this.kn; this.ka = (r() < 0.5 ? -1 : 1) * xs * (0.7 + 0.9 * r()); this.kicks++; }
+  runL(L, R, N) {
+    const d0 = this.d0, d1 = this.d1, s = this.s, ns = this.ns, fs = this.fs, viz = this.viz;
+    for (let i = 0; i < N; i++) {
+      const t = (i + 1) / N, lt = 1 - t;
+      const rho = d0[0] * lt + d1[0] * t, h = d0[1] * lt + d1[1] * t, kap = d0[2] * lt + d1[2] * t, voice = d0[3] * lt + d1[3] * t, c = d0[4] * lt + d1[4] * t;
+      const xsi = d0[5] * lt + d1[5] * t, zc = d0[6] * lt + d1[6] * t, zsi = d0[7] * lt + d1[7] * t, krate = d0[8] * lt + d1[8] * t;
+      let ky = 0;
+      if (this.kl > 0) { const j = this.kn - this.kl; ky = this.ka * (1 - Math.cos(TAU * (j + 0.5) / this.kn)) / (this.kn * h); this.kl--; }
+      else if (krate > 0.04) { this.kph += krate / fs; if (this.kph >= 1) { this.kph -= 1; this.kick(1 / xsi); } }
+      const hs = h / ns;
+      for (let n = 0; n < ns; n++) this.rk(6, hs, this.dL, rho, kap, ky);
+      const xa = s[0], za = s[2], xb = s[3], zb = s[5];
+      if (!(Math.abs(xa) + Math.abs(xb) < 1e4 && Math.abs(za) + Math.abs(zb) < 1e5)) { this.bad('lorenz'); L[i] = this.oL = this.tailL; if (R) R[i] = this.oR = this.tailR; continue; }
+      const wx = (1 - voice) * 0.62 * xsi, wz = voice * 0.8 * zsi;
+      const a = wx * xa + wz * (za - zc), b = wx * xb + wz * (zb - zc);
+      // relaunch: below the onset of chaos the twins settle on a fixed point (silence); give them a kick
+      if (rho < 24.8 && this.ms < 3e-6 && this.kl <= 0) { if (++this.quiet > 0.12 * fs) { this.quiet = 0; this.kick(1 / xsi); } } else this.quiet = 0;
+      if (viz) { if (Math.abs(xa - xb) * xsi < 0.15) this.syncHit++; this.syncN++; if ((++this.vc) % 3 === 0) this.vpush(xa * xsi, za / zc, xb * xsi, zb / zc); }
+      const sw = this.post(a, b, c);
+      L[i] = this.oL; if (R) R[i] = this.oR;
+      if (sw) { this.switchNow(); return i + 1; }
+    }
+    return N;
+  }
+  // ---------- Chua's circuit ----------
+  dC(s, o, al, be) {
+    const x = s[0], y = s[1], z = s[2];
+    o[0] = al * (y - x - chuaF(x)); o[1] = x - y + z; o[2] = -be * y;
+  }
+  runC(L, R, N) {
+    const d0 = this.d0, d1 = this.d1, s = this.s, ns = this.ns, viz = this.viz;
+    for (let i = 0; i < N; i++) {
+      const t = (i + 1) / N, lt = 1 - t;
+      const al = d0[0] * lt + d1[0] * t, be = d0[1] * lt + d1[1] * t, h = d0[2] * lt + d1[2] * t, voice = d0[3] * lt + d1[3] * t, width = d0[4] * lt + d1[4] * t, c = d0[5] * lt + d1[5] * t;
+      const hs = h / ns;
+      for (let n = 0; n < ns; n++) this.rk(3, hs, this.dC, al, be, 0);
+      const x = s[0], y = s[1], z = s[2];
+      if (!(Math.abs(x) < 60 && Math.abs(y) < 60 && Math.abs(z) < 400)) { this.bad('chua'); L[i] = this.oL = this.tailL; if (R) R[i] = this.oR = this.tailR; continue; }
+      const mid = (1 - voice) * x * 0.69 + voice * z * 0.55, side = y * width * 0.9;
+      if (viz && (++this.vc) % 2 === 0) this.vpush(x, y);
+      const sw = this.post(mid + side, mid - side, c);
+      L[i] = this.oL; if (R) R[i] = this.oR;
+      if (sw) { this.switchNow(); return i + 1; }
+    }
+    return N;
+  }
+  // ---------- iterated maps: logistic and Hénon, one step per clock tick ----------
+  iter(p, ty) {
+    if (!ty) {
+      let x = this.mx; x = p * x * (1 - x);
+      if (!(x > 1e-9 && x < 1 - 1e-9) || x === this.mx) x = 0.05 + 0.9 * this.rnd();   // stuck on 0 or a fixed point: reseed
+      this.mx = x; return 2 * x - 1;
+    }
+    const nx = 1 - p * this.hx * this.hx + this.hy; this.hy = 0.3 * this.hx; this.hx = nx;
+    if (!(Math.abs(nx) < 4)) { this.hx = 0.1 * this.rnd(); this.hy = 0; this.escapes++; }
+    return this.hx / 1.3;
+  }
+  runM(L, R, N) {
+    const d0 = this.d0, d1 = this.d1, fs = this.fs, viz = this.viz, ty = this.C.maps.map;
+    for (let i = 0; i < N; i++) {
+      const t = (i + 1) / N, lt = 1 - t;
+      const p = ty ? d0[1] * lt + d1[1] * t : d0[0] * lt + d1[0] * t, inc = d0[2] * lt + d1[2] * t, glide = d0[3] * lt + d1[3] * t;
+      const root = d0[4] * lt + d1[4] * t, width = d0[5] * lt + d1[5] * t, c = d0[6] * lt + d1[6] * t, mw = d0[7] * lt + d1[7] * t;
+      this.ph += inc;
+      let stepped = false, dl = 0, df = 0;
+      if (this.ph >= 1) {
+        this.ph -= 1; const old = this.w1;
+        this.wm = this.w0; this.w0 = this.w1; this.w1 = this.w2; this.w2 = this.w3; this.w3 = this.iter(p, ty);
+        dl = this.w1 - old; df = Math.min(1, this.ph / inc); stepped = true;
+        if (mw > 0.001) {   // melody: the new value picks a note on a pentatonic ladder
+          const nv = ty ? Math.min(1, Math.max(0, (this.w1 * 1.3 + 1.35) / 2.7)) : 0.5 * (this.w1 + 1);
+          const deg = Math.min(14, Math.floor(nv * 15));
+          this.mft = root * Math.pow(2, (PENT[deg % 5] + 12 * Math.floor(deg / 5) - 12) / 12);
+          this.att = 1; this.pan = (nv - 0.5) * width * 1.4;
+          this.dec = Math.exp(-1 / (Math.min(0.7, Math.max(0.04, 0.9 / (inc * fs))) * fs));   // note rings for ~0.9 of a tick
+        }
+        if (viz) this.vpush(ty ? this.hx : 0.5 * (this.w1 + 1), ty ? this.hy : 0);
+      }
+      const ph = this.ph;
+      const sm = cr(this.w0, this.w1, this.w2, this.w3, ph);
+      let cur = this.w1 + glide * (sm - this.w1);
+      if (stepped) { const k = (1 - glide) * dl; this.prevM += k * df * df * 0.5; cur -= k * (1 - df) * (1 - df) * 0.5; }   // 2-point polyBLEP on the steps
+      const wave = this.prevM; this.prevM = cur;
+      const th = ph - 0.5, half = th >= 0 ? cr(this.w0, this.w1, this.w2, this.w3, th) : cr(this.wm, this.w0, this.w1, this.w2, th + 1);
+      const ww = 1 - mw;
+      let a = ww * wave, b = ww * (wave * (1 - width) + width * half);
+      if (mw > 0.001) {
+        this.mf += (this.mft - this.mf) * 0.004;
+        if (this.att) { this.env += (1.02 - this.env) * 0.012; if (this.env >= 1) { this.env = 1; this.att = 0; } } else this.env *= this.dec;
+        this.mph += this.mf / fs; if (this.mph >= 1) this.mph -= 1;
+        const th2 = TAU * this.mph, y = this.env * (Math.sin(th2) + 0.3 * Math.sin(2 * th2) + 0.12 * Math.sin(3 * th2)) * 0.8;
+        a += mw * y * (1 - this.pan); b += mw * y * (1 + this.pan);
+      }
+      if (!(Math.abs(a) < 1e3 && Math.abs(b) < 1e3)) { this.bad('maps'); L[i] = this.oL = this.tailL; if (R) R[i] = this.oR = this.tailR; continue; }
+      const sw = this.post(a, b, c);
+      L[i] = this.oL; if (R) R[i] = this.oR;
+      if (sw) { this.switchNow(); return i + 1; }
+    }
+    return N;
+  }
+  process(inputs, outputs) {
+    const o = outputs[0], L = o[0], R = o.length > 1 ? o[1] : null, N = L.length;
+    if (!this.on && this.g <= 0 && this.next === null) { L.fill(0); if (R) R.fill(0); return true; }
+    if (this.next !== null && this.g <= 0) this.switchNow();
+    this.prep();
+    const id = this.eng;
+    let i = id === 'lorenz' ? this.runL(L, R, N) : id === 'chua' ? this.runC(L, R, N) : this.runM(L, R, N);
+    for (; i < N; i++) { L[i] = 0; if (R) R[i] = 0; }
+    if (this.viz) {
+      this.vt += N;
+      if (this.vt >= 2048) {
+        const d = this.vb.slice(0, this.vn), C = this.C[this.eng];
+        this.port.postMessage({ t: 'v', e: this.eng, d, p: this.eng === 'maps' ? (C.map ? C.a : C.r) : 0, map: this.eng === 'maps' ? C.map : 0,
+          sync: this.syncN ? this.syncHit / this.syncN : 0, resets: this.resets, kicks: this.kicks, escapes: this.escapes, g: this.g }, [d.buffer]);
+        this.vn = 0; this.vt = 0; this.syncHit = 0; this.syncN = 0;
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('chaos-attractors', ChaosAttractors);
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const minus = s => String(s).replace(/-/g, '−');
+const lerp = (a, b, t) => a + (b - a) * t;
+const fmtHz = f => f >= 1000 ? (f / 1000).toFixed(f >= 10000 ? 1 : 2) + ' kHz' : (f >= 100 ? Math.round(f) : f.toFixed(f < 10 ? 2 : 1)) + ' Hz';
+const pct = v => Math.round(v * 100) + '%';
+const toneHz = t => Math.min(120 * Math.pow(2, 7.35 * t), 20000);
+const STORE = 'chaos-lab-attractors-v1';
+const DEFAULT_VOL = -12;
+const reduceMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+/* ---------- precomputed largest Lyapunov exponents (offline RK4 + Benettin method, same equations and pad mapping) ---------- */
+const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+const LOR_LLE = [...'1112222333445556677bhiijjjkkkkllmmmnmnnnooooopoqqpqqpqsrqobtsfqpqpsrrrqrpmqrunf8888888xuyvuvxyur'].map(ch => B36.indexOf(ch) / 35 * 3.0 - 0.7);
+const CHUA_NX = 64, CHUA_NY = 36;
+const CHUA_LLE = [...('444ihjhiih64fffgf4eggcedfedc9eggdf4ecffdcddccbb94baa985444444444444kiihjjh84ggfff6ggfcfcfeedeehfgfhgffeb4eddcca4a8a8744444444444434kjhhkjh84ghfhg6fgg4fefaadhdggdggffggcbededc7bab87444444444444434kjjjikga4fgijhcfgfcffdffdbdehfhhhfggefeeddb5c9a55444444444444444kjjjlkjg4iihjhfifgffg6edddffheg7g9hgefdeddc4bba74444444444444443kkhj5kkh4hhiiif8gifehdffeefhhhkggdghfeee5ec4cba74444444444444444k5kkhkkj4jhihhg4hih6egffdde4hii8ifiihefeddc7bca84444444444444434lkkkikli7dijkijefggfhgegd42gghigihhjheffdec6cba84444444444444444nljljlmki4ijkiifehigfgfefdfhhij8jhhiheggcec4ca544444444444444444nljllkmli4kkjkjh4iih4fh6fjf5hfiaiiihhggfdeccbb8444444444444444444nlmklnkj4ikkiki3jfieggfhfhhg4jikiijhcggfeddb88444444444444444444onmlmnol94lljkjdhfhgggh7hebd4jjkikkiehggfbdca5444444444444444434npnlnloni4jkkkihfiki3hhdgca6jkjkjjjjghggecdc96444444444444444444pn6omlook4lilkli4ijjgfgh8444lkkkihlihgh6fddd96444444444444444444oonmkoopl4fnkkli8iikhh8gb444ikk4llkihghdfbeca6444444444444444444qpoppnoom4lkljlk8iiki4fhf64glkmkmj4iichgebec34444444444444434444rpppooqpk4jklknk9ghig2ehf6jkkkjnjmmjhihgf6dc84444444444444444344rqoqppqpn4jlmlnkfigii7hjikhjjmllklmkiifgf2cc94444444444444444444rrnppqppm4llmknkgiimjfiijlljmkdnlmlkiihgf4dc84444444434444444434rqrsopqol4jommnmhedkkhgilhh4ll5mnonkjiiie4cc74444444444444444444tspqjppqm5knklnmj4klkh4mkijkml4dkonijjjhg4ca74344444444434444444tspqqppqn8hklmmjj4jilj7hjlkimg42nlmkijihf4dc84444444444444443443trssqprqn8hmlmnmj4lhnkdhfjjhllmommnkjjihgedb64444444444444444444tsrrroqtq6mommnnj4lmmmgegkfjiinmnonjkjieefeb44444444444444443444trqrpqsuo8mplnqnj4mkjlg4fb5fh6nnmpnkljiiffd744444444444444443444susqsqsrp9hmlkpnk4mkmme3fiejd4pqopnkj9jiffe444444444344444444444vstssqurra8mmnpom4mkmhh6875444ooponlljhhefea44444444444444444344vsusrsrvqa3opprqk7jinjg9444444onppnlklkifgea44444444444444444444vuusrvsspb4epnopnbilkg44444444pnnqojkljhfgfb44444444444444444434wvustsrstc4prpnqlfjj44i844444nppppnmmkaiegea44444444444444444434uvtuvprusb4pppqrmhh4kmia14444pqqpqnmklkgafe844444444244444444434vuvuvsrtsa4pqrprl8ekhmke54444qopsqnlmljf7ge744444444444444444434vuxtutuusc4trppp5i4ljljf5444krrorqnmmljh5ed944444444444444444434wtvuturutd4nqpl5oh3ljknk4444orrprqmmnlji3bd844444441444444444444xwwvvututd4rqo8qoi4j5nlie444sroorqmmnlki46c844444444444444443443vywvurrwsh4rqnjrpk4mfnlii44hrroquqmomlhhh4c84444444444444444')].map(ch => B36.indexOf(ch) / 35 * 0.9 - 0.1);
+// Chua pad: Y = alpha; X follows the circuit's route to chaos, so beta's range shifts with alpha (no dead zones).
+// Regime boundaries measured offline: large cycle | double scroll | spiral | period doubling | period 1.
+const CH_AL = [8, 10, 12, 14, 16, 18], CH_LD = [10.1, 13.3, 16.4, 19.9, 23.5, 27.2], CH_DS = [12.6, 17.0, 21.8, 27.0, 32.6, 38.6], CH_S1 = [13.9, 19.1, 24.8, 30.9, 37.3, 44.0];
+function interp(x, xs, ys) { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return lerp(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1])); return ys[ys.length - 1]; }
+function chuaBeta(u, al) {
+  const ld = interp(al, CH_AL, CH_LD), ds = interp(al, CH_AL, CH_DS), s1 = interp(al, CH_AL, CH_S1);
+  return interp(u, [0, 0.07, 0.62, 0.86, 1], [ld - 1.0, ld + 0.15, ds, s1 - 0.7, s1 + 0.6]);
+}
+// Pitch calibration per regime: measured loop rate ÷ eigen-rate (offline scan), so the Pitch slider stays honest everywhere
+const chuaCal = u => interp(u, [0, 0.064, 0.072, 0.62, 0.66, 0.86, 1], [1.13, 1.13, 0.86, 0.88, 0.91, 0.915, 0.935]);
+function chuaRegime(u) { return u < 0.065 ? 'outer cycle' : u < 0.62 ? 'double scroll' : u < 0.86 ? 'single spiral' : 'period-doubling edge'; }
+// Map exponents are cheap enough to compute here
+function logisticLLE(r) { let x = 0.4, s = 0; for (let i = 0; i < 300; i++) x = r * x * (1 - x); for (let i = 0; i < 1500; i++) { x = r * x * (1 - x); s += Math.log(Math.abs(r * (1 - 2 * x)) + 1e-12); } return s / 1500; }
+function henonLLE(a) {
+  let x = 0.1, y = 0, vx = 1, vy = 0, s = 0;
+  for (let i = 0; i < 300; i++) { const nx = 1 - a * x * x + y; y = 0.3 * x; x = nx; }
+  for (let i = 0; i < 1500; i++) { const nvx = -2 * a * x * vx + vy, nvy = 0.3 * vx; const nx = 1 - a * x * x + y; y = 0.3 * x; x = nx; const n = Math.hypot(nvx, nvy) || 1e-12; s += Math.log(n); vx = nvx / n; vy = nvy / n; if (!(Math.abs(x) < 10)) return NaN; }
+  return s / 1500;
+}
+const MAP_LLE = [new Float32Array(160), new Float32Array(160)];
+for (let i = 0; i < 160; i++) { const u = (i + 0.5) / 160; MAP_LLE[0][i] = logisticLLE(3.4 + 0.6 * u); MAP_LLE[1][i] = henonLLE(1 + 0.42 * u); }
+
+/* ---------- engines: pad mapping, sliders, presets, words ---------- */
+const lorRho = u => 10 + 190 * Math.pow(u, 1.7), lorU = rho => Math.pow((rho - 10) / 190, 1 / 1.7);
+const lorPitch = v => 25 * Math.pow(48, v), lorV = f => Math.log(f / 25) / Math.log(48);
+const mapR = u => 3.4 + 0.6 * u, mapA = u => 1 + 0.42 * u, mapClock = v => Math.pow(5000, v), mapV = c => Math.log(c) / Math.log(5000);
+const lleAt = (arr, u) => arr[clamp(Math.floor(u * arr.length), 0, arr.length - 1)];
+function lleWord(l, kind) {
+  if (!(l === l)) return 'escapes';
+  if (l > 0.03) return 'chaos · λ ≈ ' + l.toFixed(2);
+  if (l > -0.03) return kind === 'map' ? 'periodic' : 'periodic orbit';
+  return kind === 'lorenz' ? 'settles · kicks make it ring' : 'periodic';
+}
+const twinKc = rho => Math.max(4.5, 0.16 * rho);              // coupling where the twins lock (measured offline)
+const twinK = (v, rho) => 1.3 * twinKc(rho) * Math.pow(v, 1.3);
+const ENGINES = [
+  {
+    id: 'lorenz', name: 'Lorenz', sub: 'butterfly flow',
+    eq: 'dx/dt = σ(y − x)\ndy/dt = x(ρ − z) − y\ndz/dt = xy − βz\nσ = 10 · β = 8/3 · heard: x (wings) and z (loops)',
+    hear: 'A point racing around Lorenz’s butterfly. Each loop around a wing is one cycle of the tone, so the loop rate is the pitch; the unpredictable jumps from wing to wing add a growl underneath. Left and right are two separate butterflies that can be coupled until they fly in sync.',
+    tryTxt: '<b>Try:</b> drag left past ρ ≈ 24.7 (the dashed line) and the chaos dies: every kick becomes a ringing ping. Then hunt the blue stripes near ρ 100 and 150–166, where the orbit locks into a steady knotted loop.',
+    math: [
+      'Lorenz wrote these three lines in 1963 as a toy weather model: x is how fast a fluid rolls, y and z are temperature differences. Each line says how fast a number changes given the other two. The computer takes tiny steps along these arrows (the RK4 method: it peeks ahead four times per step to stay accurate).',
+      'ρ is the heat pushing the fluid. Below about 24.7 the motion spirals into one of two resting points, the centres of the wings. Above it there is nowhere to rest, so the point loops around one wing, then flips to the other at moments that never repeat. That is chaos: fully determined, but never periodic.',
+      'Pitch: there is no fixed period, but the loops have a typical rate (the spin rate of the rest points, from their eigenvalues). The page sizes each time step so that rate lands on the pitch you pick. Twin sync adds κ·(other x − own x) to each butterfly. Once κ passes about 0.16·ρ they lock, and the stereo image folds to the middle; just below that they sync, slip, and re-sync.'
+    ],
+    pad: {
+      x: { name: '→ ρ · heat (onset of chaos at 24.74)', get: s => 'ρ ' + lorRho(s.u).toFixed(1) + ' · ' + lleWord(lleAt(LOR_LLE, s.u), 'lorenz') },
+      y: { name: '↑ pitch · loop rate', get: s => fmtHz(lorPitch(s.v)) },
+      marks: [{ u: lorU(24.74), t: '24.7' }, { u: lorU(99.96), t: '100' }, { u: lorU(166.1), t: '166' }],
+      xr: ['10', '200'], yr: ['25 Hz', '1.2 kHz']
+    },
+    sliders: [
+      { k: 'voice', label: 'Voice', min: 0, max: 1, step: 0.01, fmt: v => v < 0.03 ? 'wings · x' : v > 0.97 ? 'loops · z' : `x ${pct(1 - v)} · z ${pct(v)}` },
+      { k: 'twin', label: 'Twin sync', min: 0, max: 1, step: 0.01, fmt: v => { const rho = lorRho(S.st.lorenz.u), k = twinK(v, rho); return 'κ ' + k.toFixed(1) + (k < 0.3 ? ' · free' : k >= twinKc(rho) ? ' · locked' : ' · drifting'); } },
+      { k: 'kick', label: 'Kick', min: 0, max: 8, step: 0.1, fmt: v => v < 0.05 ? 'off · auto-relaunch' : v.toFixed(1) + ' per s' },
+      { k: 'tone', label: 'Tone', min: 0, max: 1, step: 0.01, fmt: v => 'low-pass ' + fmtHz(toneHz(v)) }
+    ],
+    presets: [
+      { id: 'butterfly', name: 'Butterfly', u: lorU(28), v: lorV(131), voice: 0.45, twin: 0.3, kick: 0, tone: 0.72 },
+      { id: 'struck', name: 'Struck wings', u: lorU(19), v: lorV(262), voice: 0.25, twin: 0.9, kick: 2.5, tone: 0.8 },
+      { id: 'knot', name: 'Torus knot', u: lorU(99.96), v: lorV(110), voice: 0.55, twin: 1, kick: 0, tone: 0.66 },
+      { id: 'burst', name: 'Intermittent', u: lorU(166.4), v: lorV(98), voice: 0.5, twin: 0.75, kick: 0, tone: 0.7 },
+      { id: 'drift', name: 'Drifting twins', u: lorU(40), v: lorV(196), voice: 0.45, twin: 0.7, kick: 0, tone: 0.75 }
+    ],
+    rand: R => ({ u: R(0.2, 0.97), v: R(0.15, 0.82), voice: R(0, 1), twin: R(0, 1), kick: Math.random() < 0.35 ? R(0.5, 5) : 0, tone: R(0.45, 0.92) }),
+    params: s => ({ rho: lorRho(s.u), pitch: lorPitch(s.v), voice: s.voice, twin: s.twin, kick: s.kick, tone: s.tone })
+  },
+  {
+    id: 'chua', name: 'Chua', sub: 'double scroll circuit',
+    eq: 'dx/dt = α(y − x − f(x))\ndy/dt = x − y + z\ndz/dt = −βy\nf(x) = m₁x + ½(m₀ − m₁)(|x+1| − |x−1|)\nm₀ = −8/7 · m₁ = −5/7 (+ a steep outer guard at |x| > 4)',
+    hear: 'Chua’s circuit is two capacitors, a coil and one kinked resistor. Its voltage spirals around one or two centres: the spiral rate is the pitch, and how the orbit repeats is the timbre. A period-2 orbit adds a sub-octave, chaos turns the tone breathy and buzzing, and the double scroll throws it between two centres.',
+    tryTxt: '<b>Try:</b> start at the right edge (one clean tone) and slide slowly left: a sub-octave appears, then another, then noise. That is period doubling. Keep going and the orbit leaps onto both scrolls; dark stripes inside are periodic windows.',
+    math: [
+      'x and y are the voltages on the two capacitors, z is the current in the coil. Everything is linear except f(x), the “Chua diode”: a resistor whose current bends at x = ±1. That single kink is enough for chaos, which is why this circuit was the first proven-chaotic electronic oscillator.',
+      'α and β are ratios of the component values. The pad’s Y is α. Its X walks along the circuit’s own route to chaos (the β range shifts with α so every row crosses every regime): far left, a big outer cycle; then the double scroll; then a single spiral; then period doubling down to one clean orbit on the right.',
+      'Pitch comes from the spin rate around the outer rest points (an eigenvalue again), scaled to the Pitch slider. The heat-map behind the pad is the measured largest Lyapunov exponent: warm means nearby orbits fly apart (chaos), blue means they stay together (periodic).'
+    ],
+    pad: {
+      x: { name: '→ β · route to chaos (shifts with α)', get: s => 'β ' + chuaBeta(s.u, 8 + 10 * s.v).toFixed(2) + ' · ' + chuaRegime(s.u) },
+      y: { name: '↑ α · capacitor ratio', get: s => 'α ' + (8 + 10 * s.v).toFixed(2) + ' · ' + lleWord(chuaAt(s.u, s.v), 'chua') },
+      marks: [], xr: ['outer', 'period 1'], yr: ['8', '18']
+    },
+    sliders: [
+      { k: 'pitch', label: 'Pitch', log: [30, 1000], fmt: v => fmtHz(v) },
+      { k: 'voice', label: 'Voice', min: 0, max: 1, step: 0.01, fmt: v => v < 0.03 ? 'x · capacitor' : v > 0.97 ? 'z · coil current' : `x ${pct(1 - v)} · z ${pct(v)}` },
+      { k: 'width', label: 'Width', min: 0, max: 1, step: 0.01, fmt: v => 'y on the sides ' + pct(v) },
+      { k: 'tone', label: 'Tone', min: 0, max: 1, step: 0.01, fmt: v => 'low-pass ' + fmtHz(toneHz(v)) }
+    ],
+    presets: [
+      { id: 'scroll', name: 'Double scroll', u: 0.396, v: 0.76, pitch: 147, voice: 0.3, width: 0.4, tone: 0.72 },
+      { id: 'spiral', name: 'Single spiral', u: 0.72, v: 0.4, pitch: 175, voice: 0.2, width: 0.3, tone: 0.75 },
+      { id: 'suboct', name: 'Sub-octave', u: 0.84, v: 0.8, pitch: 220, voice: 0.1, width: 0.25, tone: 0.8 },
+      { id: 'window7', name: 'Period-7 window', u: 0.479, v: 0.8, pitch: 131, voice: 0.35, width: 0.5, tone: 0.7 },
+      { id: 'outer', name: 'Outer cycle', u: 0.03, v: 0.45, pitch: 98, voice: 0.5, width: 0.3, tone: 0.6 }
+    ],
+    rand: R => ({ u: R(0, 1), v: R(0, 1), pitch: Math.exp(R(Math.log(45), Math.log(400))), voice: R(0, 1), width: R(0, 0.8), tone: R(0.45, 0.9) }),
+    params: s => { const al = 8 + 10 * s.v; return { alpha: al, beta: chuaBeta(s.u, al), pitch: s.pitch, voice: s.voice, width: s.width, tone: s.tone, cal: chuaCal(s.u) }; }
+  },
+  {
+    id: 'maps', name: 'Maps', sub: 'logistic + Hénon',
+    eq: 'logistic:  xₙ₊₁ = r·xₙ·(1 − xₙ)\nHénon:     xₙ₊₁ = 1 − a·xₙ² + yₙ,  yₙ₊₁ = 0.3·xₙ\none step per clock tick',
+    hear: 'Time is chopped into ticks, and each tick one number is fed back through a tiny formula. Slow ticks are heard as notes of a melody; fast ticks become a waveform. A period-2 orbit is a square wave an octave below the clock, period 4 is two octaves down, and chaos is noise with pitched bands in it.',
+    tryTxt: '<b>Try:</b> set the clock low (bottom of the pad) and sweep r: two notes, four, eight… then chaos, then suddenly three (r ≈ 3.83). Push the clock up and the same pattern turns into a tone.',
+    math: [
+      'The logistic map is a population model: next year’s population is r × this year’s × the room left. With r below 3.45 it bounces between two values forever; raise r and each orbit splits in two (4, 8, 16 values), faster and faster, until chaos at r ≈ 3.5699. Each split shrinks by the same factor, Feigenbaum’s 4.669.',
+      'Inside the chaos there are windows of order: the biggest is period 3 at r = 1 + √8 ≈ 3.8284. Just below it the map plays almost-three-note phrases interrupted by bursts, called intermittency. The Hénon map adds a second number y that remembers the last step, which bends the parabola into a folded horseshoe.',
+      'Glide chooses how ticks are joined: steps (a sample-and-hold, with band-limited edges so it does not alias) or a smooth curve through the values. Below about 20 ticks per second each value picks a note on a pentatonic ladder from the Melody root; between 20 and 60 the melody and the waveform cross-fade.'
+    ],
+    pad: {
+      x: { name: '→ r (logistic) or a (Hénon)', get: s => (s.map ? 'a ' + mapA(s.u).toFixed(3) : 'r ' + mapR(s.u).toFixed(4)) + ' · ' + lleWord(lleAt(MAP_LLE[s.map ? 1 : 0], s.u), 'map') },
+      y: { name: '↑ clock · ticks per second', get: s => { const c = mapClock(s.v); return fmtHz(c) + (c < 20 ? ' · notes' : c < 60 ? ' · notes → tone' : ' · tone'); } },
+      marks: [{ u: (3.4495 - 3.4) / 0.6, t: '4' }, { u: (3.5699 - 3.4) / 0.6, t: '∞' }, { u: (3.8284 - 3.4) / 0.6, t: '3' }],
+      xr: ['3.4', '4.0'], yr: ['1 Hz', '5 kHz']
+    },
+    sliders: [
+      { k: 'glide', label: 'Glide', min: 0, max: 1, step: 0.01, fmt: v => v < 0.03 ? 'steps' : v > 0.97 ? 'smooth' : 'steps → smooth ' + pct(v) },
+      { k: 'root', label: 'Melody root', log: [55, 880], fmt: v => fmtHz(v) },
+      { k: 'width', label: 'Width', min: 0, max: 1, step: 0.01, fmt: v => pct(v) },
+      { k: 'tone', label: 'Tone', min: 0, max: 1, step: 0.01, fmt: v => 'low-pass ' + fmtHz(toneHz(v)) }
+    ],
+    presets: [
+      { id: 'octave', name: 'Noisy octave', map: 0, u: (3.61 - 3.4) / 0.6, v: mapV(392), glide: 0.5, root: 220, width: 0.35, tone: 0.75 },
+      { id: 'riff8', name: 'Eight-step riff', map: 0, u: (3.556 - 3.4) / 0.6, v: mapV(9), glide: 0.3, root: 220, width: 0.5, tone: 0.8 },
+      { id: 'three', name: 'Almost three', map: 0, u: (3.8282 - 3.4) / 0.6, v: mapV(7), glide: 0.3, root: 196, width: 0.5, tone: 0.8 },
+      { id: 'henon', name: 'Hénon buzz', map: 1, u: (1.4 - 1) / 0.42, v: mapV(262), glide: 0.2, root: 220, width: 0.4, tone: 0.7 },
+      { id: 'feigen', name: 'Feigenbaum point', map: 0, u: (3.5699 - 3.4) / 0.6, v: mapV(1760), glide: 0.6, root: 220, width: 0.35, tone: 0.7 }
+    ],
+    rand: R => ({ map: Math.random() < 0.3 ? 1 : 0, u: R(0.1, 1), v: R(0.2, 0.95), glide: R(0, 1), root: Math.exp(R(Math.log(110), Math.log(440))), width: R(0.1, 0.7), tone: R(0.5, 0.95) }),
+    params: s => ({ map: s.map ? 1 : 0, r: mapR(s.u), a: mapA(s.u), clock: mapClock(s.v), glide: s.glide, root: s.root, width: s.width, tone: s.tone })
+  }
+];
+const EBY = Object.fromEntries(ENGINES.map(e => [e.id, e]));
+function chuaAt(u, v) { const ix = clamp(Math.floor(u * CHUA_NX), 0, CHUA_NX - 1), iy = clamp(Math.floor(v * CHUA_NY), 0, CHUA_NY - 1); return CHUA_LLE[iy * CHUA_NX + ix]; }
+
+/* ---------- state ---------- */
+function presetState(e, p) { const s = {}; for (const k in p) if (k !== 'id' && k !== 'name') s[k] = p[k]; if (e.id === 'maps' && s.map === undefined) s.map = 0; return s; }
+const S = { eng: 'lorenz', vol: DEFAULT_VOL, st: {}, preset: {} };
+ENGINES.forEach(e => { S.st[e.id] = presetState(e, e.presets[0]); S.preset[e.id] = e.presets[0].id; });
+try {
+  const j = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (j && typeof j === 'object') {
+    if (EBY[j.eng]) S.eng = j.eng;
+    if (Number.isFinite(j.vol)) S.vol = clamp(j.vol, -40, 0);
+    if (j.st) ENGINES.forEach(e => { const src = j.st[e.id]; if (src && typeof src === 'object') for (const k in S.st[e.id]) if (Number.isFinite(src[k])) S.st[e.id][k] = src[k]; });
+    if (j.preset) ENGINES.forEach(e => { S.preset[e.id] = typeof j.preset[e.id] === 'string' ? j.preset[e.id] : null; });
+  }
+} catch (e) {}
+ENGINES.forEach(e => { const s = S.st[e.id]; s.u = clamp(s.u, 0, 1); s.v = clamp(s.v, 0, 1); });
+let saveT = 0;
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); };
+const eng = () => EBY[S.eng];
+
+/* ---------- audio ---------- */
+let ctx = null, node = null, master = null, modP = null, dspURL = null, playing = false, last = null;
+const dbGain = db => Math.pow(10, db / 20);
+function dspBlob() { if (!dspURL) dspURL = URL.createObjectURL(new Blob([$('dsp').textContent], { type: 'application/javascript' })); return dspURL; }
+// The worklet loads from a Blob URL. Pages opened from file:// (or other opaque origins) get "blob:null/…" URLs, which
+// Chrome refuses for worklet modules, so there the same inline source is loaded as a data: URL instead.
+let useData = location.protocol === 'file:';
+const dspData = () => 'data:application/javascript;base64,' + btoa(unescape(encodeURIComponent($('dsp').textContent)));
+async function addDSP(c) {
+  if (!useData) { try { await c.audioWorklet.addModule(dspBlob()); return; } catch (e) { useData = true; } }
+  await c.audioWorklet.addModule(dspData());
+}
+// Output chain shared by live play and offline renders: volume → limiter-style compressor → speakers
+function makeChain(c, vol) {
+  const g = c.createGain(); g.gain.value = dbGain(vol);
+  const k = c.createDynamicsCompressor();
+  k.threshold.value = -10; k.knee.value = 6; k.ratio.value = 12; k.attack.value = 0.003; k.release.value = 0.25;
+  g.connect(k); k.connect(c.destination);
+  return g;
+}
+const allParams = () => Object.fromEntries(ENGINES.map(e => [e.id, e.params(S.st[e.id])]));
+function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { $('status-txt').textContent = 'Web Audio is not available in this browser'; return null; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    master = makeChain(ctx, S.vol);
+    try { const sb = ctx.createBufferSource(); sb.buffer = ctx.createBuffer(1, 1, 22050); sb.connect(ctx.destination); sb.start(0); } catch (e) {}
+    ctx.onstatechange = updateStatus;
+    if (!ctx.audioWorklet) { $('status-txt').textContent = 'This browser has no AudioWorklet'; return ctx; }
+    modP = addDSP(ctx).then(() => {
+      node = new AudioWorkletNode(ctx, 'chaos-attractors', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+        processorOptions: { engine: S.eng, params: allParams(), gate: playing, viz: !document.hidden, seed: (Math.random() * 4294967295) >>> 0 } });
+      node.connect(master);
+      node.port.onmessage = onViz;
+      updateStatus();
+    }).catch(err => { $('status-txt').textContent = 'Audio engine failed to load'; console.info(err); });
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+// Phones and the artifact viewer only let sound start inside a full tap or click, and iPhones mute web audio on silent
+// unless a media element is playing. Unlocking = resume the context inside the tap and start a silent looping <audio>.
+const sndBtn = $('snd');
+let unlockEl = null;
+function silentWavURL() {
+  const sr = 8000, n = sr / 2, b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  if (!ensureAudio()) return;
+  try {
+    if (!unlockEl) { unlockEl = new Audio(); unlockEl.setAttribute('playsinline', ''); unlockEl.loop = true; unlockEl.src = silentWavURL(); }
+    const pr = unlockEl.play(); if (pr && pr.catch) pr.catch(() => {});
+  } catch (e) {}
+  let r = null; try { r = ctx.resume(); } catch (e) {}
+  Promise.resolve(r).then(updateStatus).catch(updateStatus);
+  updateStatus();
+}
+sndBtn.addEventListener('click', () => unlockAudio());
+['pointerup', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, e => {
+  if (e.target === sndBtn) return;
+  if (!ctx || ctx.state !== 'running' || !unlockEl) unlockAudio();
+}, { passive: true }));
+const send = m => { if (node) node.port.postMessage(m); };
+function sendParams(id) { send({ t: 'p', id, p: EBY[id].params(S.st[id]) }); }
+function updateStatus() {
+  const st = $('status'), tx = $('status-txt'), on = !!(ctx && ctx.state === 'running');
+  sndBtn.classList.toggle('need', !on); sndBtn.textContent = on ? 'Sound on' : 'Tap for sound';
+  st.classList.toggle('live', on && playing);
+  if (!ctx) { tx.textContent = 'Audio off · tap for sound'; return; }
+  if (!on) { tx.textContent = `Audio ${ctx.state} · tap for sound`; return; }
+  tx.textContent = `${(ctx.sampleRate / 1000).toFixed(1)} kHz · ${eng().name} · ${playing ? 'playing' : 'stopped'}` + (last && last.resets ? ` · ${last.resets} reset${last.resets > 1 ? 's' : ''}` : '');
+}
+
+/* ---------- play / engine ---------- */
+const playBtn = $('play');
+function setPlaying(on) {
+  playing = on;
+  playBtn.setAttribute('aria-pressed', String(on));
+  $('play-txt').textContent = on ? 'Stop' : 'Play';
+  $('play-ico').setAttribute('d', on ? 'M4.5 4h9v10h-9z' : 'M5 3.5v11l9-5.5z');
+  send({ t: 'gate', on });
+  updateStatus();
+}
+playBtn.addEventListener('click', () => {
+  if (!playing) {
+    unlockAudio();
+    if (!ctx) return;
+    setPlaying(true);
+    if (modP) modP.then(() => { if (playing) send({ t: 'gate', on: true }); });
+  } else setPlaying(false);
+});
+const engSeg = $('eng-seg');
+ENGINES.forEach(e => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.eng = e.id; b.textContent = e.name; b.title = e.sub;
+  b.addEventListener('click', () => { if (S.eng === e.id) return; S.eng = e.id; send({ t: 'eng', id: e.id }); sendParams(e.id); applyEngine(); save(); });
+  engSeg.appendChild(b);
+});
+const mapSeg = $('map-seg');
+[['Logistic', 0], ['Hénon', 1]].forEach(([n, m]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.map = m;
+  b.addEventListener('click', () => { const s = S.st.maps; if (s.map === m) return; s.map = m; S.preset.maps = null; changed('maps'); });
+  mapSeg.appendChild(b);
+});
+
+/* ---------- sliders ---------- */
+const slEls = {};
+function buildSlider(host, def, getS, onInput) {
+  const id = 'sl-' + Math.random().toString(36).slice(2, 8), wrap = document.createElement('div');
+  wrap.className = 'sl';
+  wrap.innerHTML = `<label for="${id}">${def.label}</label><output id="${id}-o" for="${id}"></output><input type="range" id="${id}">`;
+  const inp = wrap.querySelector('input'), out = wrap.querySelector('output');
+  if (def.log) { inp.min = 0; inp.max = 1000; inp.step = 1; } else { inp.min = def.min; inp.max = def.max; inp.step = def.step; }
+  const toRaw = v => def.log ? Math.round(1000 * Math.log(v / def.log[0]) / Math.log(def.log[1] / def.log[0])) : v;
+  const fromRaw = r => def.log ? def.log[0] * Math.pow(def.log[1] / def.log[0], r / 1000) : +r;
+  const sync = () => { const v = getS()[def.k]; inp.value = toRaw(v); out.textContent = def.fmt(v); };
+  inp.addEventListener('input', () => { getS()[def.k] = fromRaw(+inp.value); out.textContent = def.fmt(getS()[def.k]); onInput(def.k); });
+  host.appendChild(wrap);
+  return { sync, wrap };
+}
+function buildEngineSliders() {
+  const host = $('eng-sliders'); host.textContent = '';
+  const e = eng();
+  e.sliders.forEach(d => { slEls[d.k] = buildSlider(host, d, () => S.st[e.id], () => { S.preset[e.id] = null; changed(e.id, true); }); });
+  Object.values(slEls).forEach(x => x.sync());
+}
+const outSl = buildSlider($('out-sliders'), { k: 'vol', label: 'Volume', min: -40, max: 0, step: 0.5, fmt: v => minus(v.toFixed(1)) + ' dB' }, () => S, () => {
+  if (master) master.gain.setTargetAtTime(dbGain(S.vol), ctx.currentTime, 0.03); save();
+});
+outSl.sync();
+
+/* ---------- presets ---------- */
+function buildPresets() {
+  const host = $('presets'); host.textContent = '';
+  const e = eng();
+  e.presets.forEach(p => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = p.name; b.dataset.pid = p.id;
+    b.addEventListener('click', () => { S.st[e.id] = presetState(e, p); S.preset[e.id] = p.id; changed(e.id); syncAllUI(); });
+    host.appendChild(b);
+  });
+  const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'chip rand'; rb.id = 'rand'; rb.textContent = 'Randomize';
+  rb.title = 'Random settings inside safe ranges';
+  rb.addEventListener('click', randomize);
+  host.appendChild(rb);
+}
+function randomize() {
+  const e = eng(), R = (a, b) => a + Math.random() * (b - a), r = e.rand(R), s = S.st[e.id];
+  for (const k in r) s[k] = r[k];
+  S.preset[e.id] = null; changed(e.id); syncAllUI();
+}
+function syncPresetChips() { $('presets').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pid === S.preset[S.eng]))); }
+function changed(id, fromSlider) {
+  sendParams(id);
+  if (id === S.eng) { updateAxes(); padDirty = true; syncPresetChips(); if (id === 'maps') { syncMapSeg(); bifDirty = true; } if (!fromSlider) Object.values(slEls).forEach(x => x.sync()); }
+  save();
+}
+function syncMapSeg() { mapSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.map === (S.st.maps.map ? 1 : 0)))); }
+
+/* ---------- engine UI ---------- */
+function applyEngine() {
+  const e = eng();
+  engSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eng === e.id)));
+  $('eng-sub').textContent = e.sub; $('t-viz').textContent = e.id === 'maps' ? 'Map plot' : 'Phase portrait';
+  $('eq').textContent = e.eq; $('hear').textContent = e.hear; $('try').innerHTML = e.tryTxt;
+  const m = $('math'); m.textContent = ''; e.math.forEach(t => { const p = document.createElement('p'); p.textContent = t; m.appendChild(p); });
+  mapSeg.hidden = e.id !== 'maps'; syncMapSeg();
+  for (const k in slEls) delete slEls[k];
+  buildEngineSliders(); buildPresets(); syncPresetChips(); updateAxes();
+  const leg = $('viz-legend');
+  leg.innerHTML = e.id === 'lorenz' ? '<li style="--c:var(--ren)"><i></i>left butterfly · x vs z</li><li style="--c:var(--src)"><i></i>right butterfly</li>'
+    : e.id === 'chua' ? '<li style="--c:var(--ren)"><i></i>orbit · x vs y</li><li style="--c:var(--screen-ink)"><i></i>rest points</li>'
+    : '<li style="--c:var(--ren)"><i></i>cobweb / return map</li><li style="--c:var(--src)"><i></i>bifurcation diagram · cursor = your r</li>';
+  $('pad-key').innerHTML = '<li style="--c:var(--ren);--o:.75"><i></i>chaos (warmer = wilder)</li><li style="--c:var(--src);--o:.55"><i></i>periodic</li>' + (e.id === 'lorenz' ? '<li style="--c:var(--line)"><i></i>settles</li>' : '');
+  vizClear = true; padBgDirty = true; padDirty = true; bifDirty = true; vq.length = 0; recent.length = 0;
+  updateStatus();
+}
+function syncAllUI() { Object.values(slEls).forEach(x => x.sync()); syncPresetChips(); syncMapSeg(); updateAxes(); padDirty = true; }
+function updateAxes() {
+  const e = eng(), s = S.st[e.id];
+  $('ax-xn').textContent = e.pad.x.name; $('ax-yn').textContent = e.pad.y.name;
+  $('ax-xv').textContent = e.pad.x.get(s); $('ax-yv').textContent = e.pad.y.get(s);
+  padCv.setAttribute('aria-label', `XY pad. Arrow keys move the point. X: ${e.pad.x.get(s)}. Y: ${e.pad.y.get(s)}.`);
+}
+
+/* ---------- drawing helpers ---------- */
+let col = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  col = { screen: g('--screen'), ink: g('--screen-ink'), grid: g('--grid'), src: g('--src'), xf: g('--xf'), ren: g('--ren'), mod: g('--mod'),
+    pad: g('--pad'), edge: g('--pad-edge'), line: g('--line'), pink: g('--ink'), muted: g('--muted'), mono: g('--f-mono') || 'monospace' };
+  vizClear = true; padBgDirty = true; padDirty = true; bifDirty = true;
+}
+function hexRGB(h) { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const n = parseInt(m[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function fitCanvas(cv) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true; }
+  return false;
+}
+
+/* ---------- XY pad ---------- */
+const padCv = $('pad');
+let padDirty = true, padBgDirty = true, padBg = null;
+function buildPadBg() {
+  const e = eng(), W = 160, H = e.id === 'chua' ? CHUA_NY : 1;
+  const oc = document.createElement('canvas'); oc.width = e.id === 'chua' ? CHUA_NX : W; oc.height = H;
+  const g = oc.getContext('2d'), im = g.createImageData(oc.width, H), ren = hexRGB(col.ren), src = hexRGB(col.src), base = hexRGB(col.pad), ln = hexRGB(col.line);
+  const top = e.id === 'lorenz' ? 2.0 : e.id === 'chua' ? 0.7 : (S.st.maps.map ? 0.42 : 0.69);
+  for (let y = 0; y < H; y++) for (let x = 0; x < oc.width; x++) {
+    const u = (x + 0.5) / oc.width;
+    const l = e.id === 'lorenz' ? lleAt(LOR_LLE, u) : e.id === 'chua' ? CHUA_LLE[(H - 1 - y) * CHUA_NX + x] : lleAt(MAP_LLE[S.st.maps.map ? 1 : 0], u);
+    let c = base, a = 0;
+    if (!(l === l)) { c = ln; a = 0.6; }
+    else if (l > 0.03) { c = ren; a = 0.12 + 0.5 * Math.min(1, l / top); }
+    else if (l > -0.03 || e.id !== 'lorenz') { c = src; a = 0.32; }   // maps and Chua: λ ≤ 0 is a stable periodic orbit
+    else { c = ln; a = 0.55; }                                       // Lorenz: λ < 0 means it settles on a rest point
+    const o = (y * oc.width + x) * 4;
+    im.data[o] = base[0] + (c[0] - base[0]) * a; im.data[o + 1] = base[1] + (c[1] - base[1]) * a; im.data[o + 2] = base[2] + (c[2] - base[2]) * a; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); padBg = oc; padBgDirty = false;
+}
+function drawPad() {
+  const c = padCv, g = c.getContext('2d'); if (!g) return;
+  if (padBgDirty || !padBg) buildPadBg();
+  const W = c.width, H = c.height, dpr = W / Math.max(1, c.clientWidth), e = eng(), s = S.st[e.id];
+  g.imageSmoothingEnabled = e.id === 'chua'; g.drawImage(padBg, 0, 0, W, H);
+  g.strokeStyle = col.edge; g.lineWidth = 1; g.globalAlpha = 0.6;
+  for (let k = 1; k < 4; k++) { const x = Math.round(W * k / 4) + 0.5, y = Math.round(H * k / 4) + 0.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.globalAlpha = 1; g.font = `${10 * dpr}px ${col.mono}`; g.textBaseline = 'middle';
+  // small labels sit on a pad-coloured chip so grid and mark lines never run through them
+  const label = (t, x, y, al) => {
+    const w = g.measureText(t).width, p = 3 * dpr, h = 14 * dpr, x0 = al === 'right' ? x - w - p : x - p;
+    g.globalAlpha = 0.85; g.fillStyle = col.pad; g.fillRect(x0, y - h / 2, w + 2 * p, h); g.globalAlpha = 1;
+    g.fillStyle = col.muted; g.textAlign = al; g.fillText(t, x, y);
+  };
+  e.pad.marks.forEach(m => { const x = Math.round(m.u * W) + 0.5; g.setLineDash([4 * dpr, 4 * dpr]); g.strokeStyle = col.muted; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); g.setLineDash([]); label(m.t, x + 4 * dpr, 11 * dpr, 'left'); });
+  label(e.pad.xr[0], 6 * dpr, H - 10 * dpr, 'left'); label(e.pad.xr[1], W - 6 * dpr, H - 10 * dpr, 'right');
+  label(e.pad.yr[1], 6 * dpr, 30 * dpr, 'left'); label(e.pad.yr[0], 6 * dpr, H - 28 * dpr, 'left');
+  g.textBaseline = 'alphabetic';
+  const px = s.u * W, py = (1 - s.v) * H;
+  g.strokeStyle = col.pink; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.moveTo(0, py); g.lineTo(W, py); g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.arc(px, py, 13 * dpr, 0, Math.PI * 2); g.fillStyle = col.ren; g.globalAlpha = padDrag ? 0.35 : 0.2; g.fill(); g.globalAlpha = 1;
+  g.lineWidth = 2 * dpr; g.strokeStyle = col.ren; g.stroke();
+  g.beginPath(); g.arc(px, py, 4 * dpr, 0, Math.PI * 2); g.fillStyle = col.pink; g.fill();
+  padDirty = false;
+}
+let padDrag = false, padSendT = 0;
+function padSet(u, v) {
+  const e = eng(), s = S.st[e.id];
+  s.u = clamp(u, 0, 1); s.v = clamp(v, 0, 1); S.preset[e.id] = null;
+  updateAxes(); padDirty = true; syncPresetChips();
+  if (e.id === 'lorenz' && slEls.twin) slEls.twin.sync();   // its κ readout depends on ρ
+  const now = performance.now();
+  if (now - padSendT > 12) { padSendT = now; sendParams(e.id); } else { clearTimeout(padSet.t); padSet.t = setTimeout(() => sendParams(e.id), 14); }
+  save();
+}
+function padFromEvent(ev) { const r = padCv.getBoundingClientRect(); padSet((ev.clientX - r.left) / r.width, 1 - (ev.clientY - r.top) / r.height); }
+padCv.addEventListener('pointerdown', ev => { padDrag = true; try { padCv.setPointerCapture(ev.pointerId); } catch (e) {} padFromEvent(ev); ev.preventDefault(); });
+padCv.addEventListener('pointermove', ev => { if (padDrag) padFromEvent(ev); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => padCv.addEventListener(t, () => { if (padDrag) { padDrag = false; padDirty = true; sendParams(S.eng); } }));
+padCv.addEventListener('keydown', ev => {
+  const s = S.st[S.eng], st = ev.shiftKey ? 0.05 : 0.01;
+  const k = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[ev.key];
+  if (k) { padSet(s.u + k[0], s.v + k[1]); ev.preventDefault(); }
+});
+
+/* ---------- live picture ---------- */
+const vizCv = $('viz');
+let vizClear = true, bifDirty = true, bifImg = null, scaleX = 3, scaleY = 1;
+const vq = [];          // queued points from the worklet: { d, e, stride }
+const recent = [];      // recent map iterates [x, y]
+function onViz(ev) {
+  const m = ev.data; if (!m || m.t !== 'v') return;
+  last = m;
+  if (m.e !== S.eng) return;
+  if (m.e === 'maps') { for (let i = 0; i + 1 < m.d.length; i += 2) recent.push(m.d[i], m.d[i + 1]); if (recent.length > 1200) recent.splice(0, recent.length - 1200); }
+  else { vq.push({ d: m.d, k: 0, stride: m.e === 'lorenz' ? 4 : 2 }); if (vq.length > 6) vq.splice(0, vq.length - 6); }
+  if (m.resets !== lastResets) { lastResets = m.resets; updateStatus(); }
+  readoutDirty = true;
+}
+let lastResets = 0, readoutDirty = true, readT = 0;
+function updateReadout() {
+  const e = eng(), s = S.st[e.id], el = $('viz-read');
+  let t = '';
+  if (e.id === 'lorenz') {
+    t = `ρ ${lorRho(s.u).toFixed(1)} · loop ${fmtHz(lorPitch(s.v))} · ${lleWord(lleAt(LOR_LLE, s.u), 'lorenz')}`;
+    if (playing && last && last.e === 'lorenz') t += ` · twins together ${pct(last.sync)} of the time` + (last.kicks ? ` · kicks ${last.kicks}` : '');
+  } else if (e.id === 'chua') {
+    const al = 8 + 10 * s.v;
+    t = `α ${al.toFixed(2)} · β ${chuaBeta(s.u, al).toFixed(2)} · ${chuaRegime(s.u)} · ${lleWord(chuaAt(s.u, s.v), 'chua')}`;
+  } else {
+    const per = detectPeriod();
+    t = (s.map ? `Hénon a ${mapA(s.u).toFixed(3)}` : `logistic r ${mapR(s.u).toFixed(4)}`) + ` · clock ${fmtHz(mapClock(s.v))} · ` + (per ? `period ${per} → ${fmtHz(mapClock(s.v) / per)}` : lleWord(lleAt(MAP_LLE[s.map ? 1 : 0], s.u), 'map'));
+  }
+  if (last && last.resets) t += ` · safety resets ${last.resets}`;
+  el.textContent = t;
+}
+function detectPeriod() {
+  if (!playing || recent.length < 140) return 0;
+  const n = recent.length >> 1, x = i => recent[2 * i];
+  for (let p = 1; p <= 32; p++) { let ok = true; for (let i = n - 64; i < n; i++) if (Math.abs(x(i) - x(i - p)) > 1e-4) { ok = false; break; } if (ok) return p; }
+  return 0;
+}
+let lastFrame = 0, staticT = 0;
+function drawViz(now) {
+  const c = vizCv, g = c.getContext('2d'); if (!g) return;
+  const W = c.width, H = c.height, dpr = W / Math.max(1, c.clientWidth), e = eng(), reduce = reduceMQ.matches;
+  if (e.id === 'maps') { drawMaps(g, W, H, dpr); return; }
+  if (vizClear) { g.fillStyle = col.screen; g.globalAlpha = 1; g.fillRect(0, 0, W, H); vizClear = false; drawFlowFrame(g, W, H, dpr, e); }
+  const dt = Math.min(0.1, (now - lastFrame) / 1000 || 0.016);
+  if (reduce) { if (now - staticT < 400) return; staticT = now; g.globalAlpha = 1; g.fillStyle = col.screen; g.fillRect(0, 0, W, H); drawFlowFrame(g, W, H, dpr, e); }
+  else if (playing) { g.globalAlpha = 0.09; g.fillStyle = col.screen; g.fillRect(0, 0, W, H); g.globalAlpha = 1; drawFlowFrame(g, W, H, dpr, e, true); }
+  if (!vq.length) return;
+  const rate = (ctx ? ctx.sampleRate : 48000) / (e.id === 'lorenz' ? 3 : 2);
+  let budget = reduce ? 1e9 : Math.ceil(rate * dt * 1.15) + 8;
+  const sz = Math.max(1.6, 1.4 * dpr), cx = W / 2;
+  // Lorenz: fixed frame (x/xs, z/zc). Chua: auto-zoom on the orbit.
+  let mxs = 0, mys = 0;
+  while (budget > 0 && vq.length) {
+    const q = vq[0], d = q.d, st = q.stride;
+    for (; q.k + st <= d.length && budget > 0; q.k += st, budget--) {
+      if (e.id === 'lorenz') {
+        const xa = cx + d[q.k] / 2.7 * W * 0.48, ya = H - 8 * dpr - d[q.k + 1] / 2.0 * (H - 16 * dpr);
+        const xb = cx + d[q.k + 2] / 2.7 * W * 0.48, yb = H - 8 * dpr - d[q.k + 3] / 2.0 * (H - 16 * dpr);
+        g.fillStyle = col.src; g.globalAlpha = 0.55; g.fillRect(xb, yb, sz, sz);
+        g.fillStyle = col.ren; g.globalAlpha = 0.7; g.fillRect(xa, ya, sz, sz);
+      } else {
+        const x = d[q.k], y = d[q.k + 1]; if (Math.abs(x) > mxs) mxs = Math.abs(x); if (Math.abs(y) > mys) mys = Math.abs(y);
+        g.fillStyle = col.ren; g.globalAlpha = 0.7; g.fillRect(cx + x / scaleX * W * 0.46, H / 2 - y / scaleY * H * 0.44, sz, sz);
+      }
+    }
+    if (q.k + st > d.length) vq.shift();
+  }
+  g.globalAlpha = 1;
+  if (e.id === 'chua' && mxs > 0) { scaleX += (Math.max(0.6, mxs * 1.08) - scaleX) * 0.05; scaleY += (Math.max(0.15, mys * 1.1) - scaleY) * 0.05; }
+}
+function drawFlowFrame(g, W, H, dpr, e, light) {
+  g.globalAlpha = light ? 0.25 : 1; g.strokeStyle = col.grid; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(Math.round(W / 2) + 0.5, 0); g.lineTo(Math.round(W / 2) + 0.5, H);
+  if (e.id === 'chua') { g.moveTo(0, Math.round(H / 2) + 0.5); g.lineTo(W, Math.round(H / 2) + 0.5); }
+  g.stroke();
+  g.globalAlpha = light ? 0.4 : 1; g.fillStyle = col.ink; g.font = `${10 * dpr}px ${col.mono}`;
+  if (light) { g.globalAlpha = 1; return; }
+  g.textAlign = 'right'; g.fillText(e.id === 'lorenz' ? 'x →' : 'x →', W - 6 * dpr, H - 6 * dpr);
+  g.textAlign = 'left'; g.fillText(e.id === 'lorenz' ? 'z ↑' : 'y ↑', 6 * dpr, 14 * dpr);
+  // rest points (equilibria)
+  g.strokeStyle = col.ink; g.lineWidth = 1.2 * dpr;
+  const cross = (x, y) => { const r = 4 * dpr; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); };
+  if (e.id === 'lorenz') { const y = H - 8 * dpr - 0.5 * (H - 16 * dpr); cross(W / 2 + W * 0.48 / 2.7, y); cross(W / 2 - W * 0.48 / 2.7, y); }
+  else { cross(W / 2 + 1.5 / scaleX * W * 0.46, H / 2); cross(W / 2 - 1.5 / scaleX * W * 0.46, H / 2); cross(W / 2, H / 2); }
+  if (!playing) { g.textAlign = 'center'; g.fillText('press Play to watch the orbit', W / 2, H / 2 - 16 * dpr); }
+}
+function buildBif(w, h) {
+  const s = S.st.maps, ty = s.map ? 1 : 0, oc = document.createElement('canvas'); oc.width = Math.max(1, w); oc.height = Math.max(1, h);
+  const g = oc.getContext('2d'); g.fillStyle = col.screen; g.fillRect(0, 0, w, h);
+  g.fillStyle = col.src; g.globalAlpha = 0.35;
+  for (let i = 0; i < w; i++) {
+    const u = (i + 0.5) / w;
+    if (!ty) { const r = mapR(u); let x = 0.5; for (let k = 0; k < 250; k++) x = r * x * (1 - x); for (let k = 0; k < 140; k++) { x = r * x * (1 - x); g.fillRect(i, (1 - x) * (h - 1), 1, 1); } }
+    else { const a = mapA(u); let x = 0.1, y = 0; for (let k = 0; k < 250; k++) { const nx = 1 - a * x * x + y; y = 0.3 * x; x = nx; } for (let k = 0; k < 140; k++) { const nx = 1 - a * x * x + y; y = 0.3 * x; x = nx; if (!(Math.abs(x) < 3)) break; g.fillRect(i, (1 - (x + 1.35) / 2.7) * (h - 1), 1, 1); } }
+  }
+  g.globalAlpha = 1; bifImg = oc; bifDirty = false;
+}
+function drawMaps(g, W, H, dpr) {
+  const s = S.st.maps, ty = s.map ? 1 : 0, gap = 8 * dpr, side = Math.min(H, Math.floor(W * 0.42)), bx = side + gap, bw = W - bx;
+  if (bifDirty || !bifImg || bifImg.width !== bw || bifImg.height !== H) buildBif(bw, H);
+  g.globalAlpha = 1; g.fillStyle = col.screen; g.fillRect(0, 0, W, H);
+  g.drawImage(bifImg, bx, 0);
+  const n = recent.length >> 1, pts = Math.min(n, 400), live = playing && n > 0;
+  // left: cobweb on the parabola (logistic) or the attractor itself (Hénon)
+  const sx = v => 6 * dpr + v * (side - 12 * dpr), sy = v => H - 6 * dpr - v * (H - 12 * dpr);
+  g.strokeStyle = col.grid; g.lineWidth = 1; g.strokeRect(0.5, 0.5, side - 1, H - 1);
+  g.font = `${10 * dpr}px ${col.mono}`; g.fillStyle = col.ink;
+  if (!ty) {
+    const r = mapR(s.u);
+    g.strokeStyle = col.ink; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(sx(0), sy(0)); g.lineTo(sx(1), sy(1)); g.stroke();
+    g.globalAlpha = 0.9; g.strokeStyle = col.src; g.lineWidth = 1.5 * dpr; g.beginPath();
+    for (let i = 0; i <= 64; i++) { const x = i / 64, y = r * x * (1 - x); if (i) g.lineTo(sx(x), sy(y)); else g.moveTo(sx(x), sy(y)); }
+    g.stroke();
+    if (live) {
+      g.fillStyle = col.ren; g.globalAlpha = 0.5;
+      for (let i = n - pts + 1; i < n; i++) { const a = recent[2 * (i - 1)], b = recent[2 * i]; g.fillRect(sx(a) - dpr, sy(b) - dpr, 2 * dpr, 2 * dpr); }
+      g.globalAlpha = 0.9; g.strokeStyle = col.ren; g.lineWidth = 1.2 * dpr; g.beginPath();
+      const k0 = Math.max(1, n - 18); let a = recent[2 * (k0 - 1)]; g.moveTo(sx(a), sy(a));
+      for (let i = k0; i < n; i++) { const b = recent[2 * i]; g.lineTo(sx(a), sy(b)); g.lineTo(sx(b), sy(b)); a = b; }
+      g.stroke();
+    }
+    g.globalAlpha = 1; g.fillStyle = col.ink; g.textAlign = 'left'; g.fillText('xₙ₊₁ vs xₙ', 8 * dpr, 14 * dpr);
+  } else {
+    g.fillStyle = col.ren; g.globalAlpha = 0.6;
+    const hx = v => 6 * dpr + (v + 1.35) / 2.7 * (side - 12 * dpr), hy = v => H / 2 - v / 0.45 * (H / 2 - 8 * dpr);
+    if (live) for (let i = n - Math.min(n, 1000); i < n; i++) g.fillRect(hx(recent[2 * i]) - 0.7 * dpr, hy(recent[2 * i + 1]) - 0.7 * dpr, 1.4 * dpr, 1.4 * dpr);
+    g.globalAlpha = 1; g.fillStyle = col.ink; g.textAlign = 'left'; g.fillText('y vs x', 8 * dpr, 14 * dpr);
+  }
+  // right: cursor and live iterates on the bifurcation diagram
+  const cx = bx + s.u * bw;
+  g.strokeStyle = col.ink; g.globalAlpha = 0.6; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(cx) + 0.5, 0); g.lineTo(Math.round(cx) + 0.5, H); g.stroke();
+  if (live) { g.fillStyle = col.ren; g.globalAlpha = 0.9; for (let i = n - Math.min(n, 64); i < n; i++) { const v = ty ? (recent[2 * i] + 1.35) / 2.7 : recent[2 * i]; g.fillRect(cx - 3 * dpr, (1 - v) * (H - 1) - dpr, 6 * dpr, 2 * dpr); } }
+  g.globalAlpha = 1; g.fillStyle = col.ink; g.textAlign = 'right'; g.fillText(ty ? 'a →' : 'r →', W - 6 * dpr, H - 6 * dpr);
+  if (!playing) { g.textAlign = 'center'; g.fillText('press Play', side / 2, H / 2); }
+}
+
+/* ---------- frame loop ---------- */
+function frame(now) {
+  if (padDirty) drawPad();
+  if (!document.hidden) drawViz(now);
+  if (readoutDirty && now - readT > 250) { readT = now; readoutDirty = false; updateReadout(); }
+  lastFrame = now;
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => send({ t: 'viz', on: !document.hidden }));
+
+/* ---------- offline render hook (same worklet code, same output chain) ---------- */
+window.__CHAOS = {
+  engines: ENGINES.map(e => ({ id: e.id, name: e.name, presets: e.presets.map(p => ({ id: p.id, name: p.name })) })),
+  async render(engineId, presetId, seconds = 4) {
+    const e = EBY[engineId]; if (!e) throw new Error('unknown engine ' + engineId);
+    const p = e.presets.find(x => x.id === presetId) || e.presets[0];
+    const sr = 44100, n = Math.max(1, Math.round(sr * seconds));
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(2, n, sr);
+    await addDSP(oc);
+    const node = new AudioWorkletNode(oc, 'chaos-attractors', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+      processorOptions: { engine: e.id, params: { [e.id]: e.params(presetState(e, p)) }, gate: true, viz: false, seed: 20261211 } });
+    node.connect(makeChain(oc, DEFAULT_VOL));
+    const buf = await oc.startRendering();
+    return { sampleRate: sr, left: buf.getChannelData(0), right: buf.getChannelData(1) };
+  },
+  // Test helper: start from a preset, override pad/slider state, and post timed messages ({ at: seconds, msg }) during the render.
+  async renderWith(engineId, overrides = {}, seconds = 2, events = [], presetId) {
+    const e = EBY[engineId]; if (!e) throw new Error('unknown engine ' + engineId);
+    const p = e.presets.find(x => x.id === presetId) || e.presets[0], st = Object.assign(presetState(e, p), overrides);
+    const sr = 44100, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OC(2, Math.round(sr * seconds), sr);
+    await addDSP(oc);
+    const params = Object.fromEntries(ENGINES.map(x => [x.id, x.params(x.id === e.id ? st : presetState(x, x.presets[0]))]));
+    const node = new AudioWorkletNode(oc, 'chaos-attractors', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+      processorOptions: { engine: e.id, params, gate: true, viz: false, seed: 20261211 } });
+    node.connect(makeChain(oc, DEFAULT_VOL));
+    for (const ev of events) oc.suspend(Math.round(ev.at * sr / 128) * 128 / sr).then(() => { node.port.postMessage(ev.msg); return new Promise(r => setTimeout(r, 30)); }).then(() => oc.resume());
+    const buf = await oc.startRendering();
+    return { sampleRate: sr, left: buf.getChannelData(0), right: buf.getChannelData(1), params: e.params(st) };
+  }
+};
+
+/* ---------- init ---------- */
+readColors();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors); } catch (e) {}
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const refit = () => { if (fitCanvas(vizCv)) { vizClear = true; bifDirty = true; } fitCanvas(padCv); padDirty = true; };
+if (window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(vizCv); ro.observe(padCv); } else window.addEventListener('resize', refit);
+refit();
+applyEngine();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { padDirty = true; vizClear = true; bifDirty = true; });
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

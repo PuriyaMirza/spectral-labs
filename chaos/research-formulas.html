@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Lab · Formulas · research notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Michroma&display=swap">
+<style>
+:root{
+  --panel:#E1E3E4; --module:#F4F5F5; --ink:#1A1E22; --muted:#5B6269; --line:#CBD0D3;
+  --screen:#161B20; --screen-ink:#9AA4AE; --grid:#262D34;
+  --src:#2C6BD3; --xf:#D47A14; --ren:#CC3B2A; --mod:#6A4BD1; --on-accent:#FFFFFF; --ren-soft:#F4C6BE;
+  --pad:#FBFBFA; --pad-edge:#C3C8CC; --pad-on:#F6D3CC; --shade:rgba(10,14,18,.22);
+  --f-display:"Michroma","Eurostile","Arial",sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Azeret Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+    --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+    --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+    --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+  --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+  --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+  --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:14px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.crumbs a:hover,.crumbs a:focus-visible{color:var(--ink);text-decoration:underline}
+.mark{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.12em;text-transform:uppercase;line-height:1.25}
+.sub{margin:6px 0 0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.module{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.tag{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--line));box-shadow:inset 0 0 0 2.5px var(--shade)}
+.tag.src{--dot:var(--src)} .tag.xf{--dot:var(--xf)} .tag.ren{--dot:var(--ren)} .tag.mod{--dot:var(--mod)}
+a:focus-visible,.btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+.doc{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;min-width:0}
+.doc h1{font-family:var(--f-display);font-weight:400;font-size:17px;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;margin:0 0 12px}
+.doc h2{font-size:19px;line-height:1.3;margin:28px 0 8px} .doc h3{font-size:16px;margin:20px 0 6px}
+.doc p,.doc li{max-width:70ch} .doc a{color:var(--src);overflow-wrap:anywhere}
+.doc code{font-family:var(--f-mono);font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.doc pre{background:var(--screen);color:var(--screen-ink);border-radius:9px;padding:12px;overflow-x:auto}
+.doc pre code{background:none;border:0;padding:0;color:inherit;font-size:12px}
+.doc table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px} .doc th,.doc td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.doc em{color:var(--muted)} .doc hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<p class="crumbs"><a href="../">Spectral Lab</a><span>/</span><a href="./">Chaos Lab</a><span>/</span><a href="formulas.html">Formulas</a></p>
+<article class="doc">
+<h1>Chaos Lab · Formulas: research notes</h1>
+<p>Family: algorithmic / formula sound and nonlinear feedback. Built: <strong>Bytebeat</strong>, <strong>Cellular automaton</strong>, <strong>Fractal orbit</strong>. Seriously considered but not built: <strong>nonlinear feedback (feedback FM / feedback AM / wavefolding)</strong>.
+Every source below was opened during this session unless it is marked <em>unverified</em>. No page contained text addressed to AI agents or anything else suspicious.</p>
+<hr />
+<h2>1. Bytebeat: music from one line of code</h2>
+<p><strong>What it is.</strong> A counter <code>t</code> goes 0, 1, 2, 3 … once per sample, and a short formula turns each value of <code>t</code> into one 8-bit sample. Viznut posted the idea in October 2011 as a C loop, <code>main(t){for(t=0;;t++)putchar(EXPRESSION);}</code>. Its output is played as raw 8-bit audio at 8 kHz.</p>
+<p><strong>The math.</strong></p>
+<ul>
+<li>sample(n) = ( f(t) AND 255 ) mapped to −1…1, with t = ⌊n · rate / fs⌋.</li>
+<li><code>t</code> alone is a sawtooth with a 256-sample cycle: 8000 / 256 = 31.25 Hz at 8 kHz.</li>
+<li><code>t*k</code> multiplies the frequency by k.</li>
+<li><code>t&gt;&gt;k</code> (t divided by 2ᵏ) is a slow staircase that changes every 2ᵏ samples. It becomes the melody and the rhythm.</li>
+<li><code>x &amp; y</code> and <code>x | y</code> gate one bit pattern with another.</li>
+</ul>
+<p><strong>Why it sounds like that.</strong> Heikkilä's paper explains it this way:</p>
+<ul>
+<li>A sawtooth is a stack of square waves, one per bit of <code>t</code>. ANDing it with a slow signal switches those square waves on and off, which we hear as melodic steps.</li>
+<li>ORing several such terms layers several melodies.</li>
+<li><code>t&amp;t&gt;&gt;8</code> draws a Sierpinski triangle when plotted, and you hear mostly octaves.</li>
+<li><code>t*(42&amp;t&gt;&gt;10)</code> works because 42 = 101010₂. Only three bits pass, in a repeating pattern of pitches.</li>
+<li>Wrapping past 8 bits is part of the sound, and so is aliasing at the 4 kHz Nyquist limit.</li>
+<li>Shifts work at power-of-two timescales, so phrases repeat at power-of-two lengths. That bytebeat feels like 4/4 songs because of this is my reading, not the paper's claim.</li>
+</ul>
+<p><strong>How I tamed it.</strong></p>
+<ul>
+<li><strong>Safe compiler.</strong> The formula is tokenized against a whitelist before anything is compiled. Allowed: <code>t a b</code>, numbers including hex, <code>+ - * / % &amp; | ^ ~ &lt;&lt; &gt;&gt; &gt;&gt;&gt; ?:</code>, comparisons, brackets, commas and 16 Math functions (sin, cos, tan, abs, floor, ceil, round, sqrt, min, max, pow, log, exp, sign, tanh, atan) plus <code>PI</code>. A small grammar check then expects an operand or an operator at each position, which also blocks regex literals and <code>(sin)(t)</code> tricks. No dots (except in numbers), quotes, <code>[]</code>, <code>{}</code>, <code>=</code>, <code>;</code> or other names can get through. The function is built with the allowed Math names bound as local constants, so the formula cannot reach any global. The test suite runs 38 good and bad cases, including <code>alert(1)</code>, <code>t.constructor</code>, <code>this</code>, <code>eval("1")</code>, template strings, <code>t=5</code> and <code>t++</code>. A bad formula shows an error, and the last good one keeps playing.</li>
+<li><strong>Always finite.</strong> <code>x &amp; mask</code> is always a finite integer (NaN and Infinity become 0), so the formula cannot blow up the output.</li>
+<li><strong>Sound shaping.</strong> A 2-pole low-pass "Tone" filter softens the zero-order-hold images. "Bits kept" (4–12) changes the wrap point. "Width" plays the right channel a few milliseconds late. A DC blocker removes the large offset that 8-bit unsigned output has.</li>
+</ul>
+<p><strong>XY pad.</strong> a × b: numbers inside the formula. Each preset sets their ranges so that the original constants are reachable.</p>
+<p><strong>Presets (credited).</strong>
+| Preset | Formula | Credit |
+|---|---|---|
+| Viznut 2011 | <code>t*(((t&gt;&gt;12)\|(t&gt;&gt;8))&amp;(63&amp;(t&gt;&gt;4)))</code> | viznut |
+| Sierpinski harmony | <code>t&amp;t&gt;&gt;8</code> | viznut; name from the community |
+| The 42 melody | <code>t*(42&amp;t&gt;&gt;10)</code> | found by "at least three" people (Heikkilä) |
+| Rrrola | <code>t*(0xCA98&gt;&gt;(t&gt;&gt;9&amp;14)&amp;15)\|t&gt;&gt;8</code> | rrrola |
+| Two melodies | <code>(t*5&amp;t&gt;&gt;7)\|(t*3&amp;t&gt;&gt;10)</code> | viznut, blog comment |</p>
+<p><strong>Sources.</strong></p>
+<ul>
+<li>viznut, "Algorithmic symphonies from one line of code", 2 Oct 2011: <a href="https://countercomplex.blogspot.com/2011/10/algorithmic-symphonies-from-one-line-of.html" rel="noopener">https://countercomplex.blogspot.com/2011/10/algorithmic-symphonies-from-one-line-of.html</a></li>
+<li>V.-M. Heikkilä, "Discovering novel computer music techniques by exploring the space of short computer programs", arXiv:1112.1368 (2011): <a href="https://ar5iv.labs.arxiv.org/html/1112.1368" rel="noopener">https://ar5iv.labs.arxiv.org/html/1112.1368</a></li>
+</ul>
+<hr />
+<h2>2. Elementary cellular automata as sound</h2>
+<p><strong>What it is.</strong> A row of cells, each on or off. Every generation, each cell looks at itself and its two neighbours, which is one of 8 possible patterns. The rule number's 8 binary digits say what the cell becomes. Wolfram numbered these 256 "elementary" rules.</p>
+<ul>
+<li>Rule 90 is XOR of the two neighbours and draws a Sierpinski triangle.</li>
+<li>Rule 30 is chaotic.</li>
+<li>Rule 110 mixes order and chaos, with moving "gliders". It is known to be computationally universal (general knowledge, <em>unverified</em> here).</li>
+<li>Rule 184 models traffic.</li>
+</ul>
+<p><strong>The math.</strong> next cᵢ = bit number (4·cᵢ₋₁ + 2·cᵢ + cᵢ₊₁) of R, on a ring of 64 cells.</p>
+<p><strong>My three readings.</strong></p>
+<ul>
+<li>
+<p><strong>Spectrum.</strong> A cell's distance from the centre is its harmonic number, so the centre cell is the fundamental and the edges are harmonic 33:
+  x(t) = Σₕ a_h · h^(−tilt) · sin(2π h f₀ t + φ_h), where a_h is the average of the two cells h steps from the centre.</p>
+</li>
+<li>
+<p><strong>Wave.</strong> The 64-cell row is one waveform cycle, rebuilt from its first 32 DFT harmonics so it is band-limited.</p>
+</li>
+<li><strong>Rhythm.</strong> 8 cells in the middle are 8 FM mallets on a minor pentatonic scale, and each generation is one step. This is the approach Holtzkener and WolframTones describe.</li>
+</ul>
+<p><strong>Why it sounds like that.</strong> Ordered rules freeze into steady tones or blink between two timbres (a trill). Nested rules (90, 150) grow and collapse. On a ring of 64 = 2⁶ cells, rule 90 started from one cell dies at generation 32, so it loops as a 36-generation phrase; I checked this in the preview. Chaotic rules give a constantly re-randomised spectrum, like a filtered noise-buzz. In Rhythm mode, local periodic patterns (rules 109, 73) make polymeter, as Holtzkener noted.</p>
+<p><strong>How I tamed it.</strong></p>
+<ul>
+<li>Each new generation's table is peak-normalised and crossfaded from the last one ("Glide").</li>
+<li>Harmonics stay below Nyquist: 33 × 440 Hz is under 15 kHz.</li>
+<li>A row that goes all-off or all-on for 4 generations reseeds itself.</li>
+<li>Random seeds and mutation use a seeded PRNG, so offline renders are repeatable.</li>
+<li>The pad X axis is a 16-rule tour ordered from orderly to chaotic, and Y is the generation rate from 0.5 to 60 per second. Any rule from 0 to 255 can also be typed.</li>
+</ul>
+<p><strong>Sources.</strong></p>
+<ul>
+<li>J. Holtzkener, "Listening to Elementary Cellular Automata" (2018): <a href="https://medium.com/code-music-noise/listening-to-elementary-cellular-automata-661018229362" rel="noopener">https://medium.com/code-music-noise/listening-to-elementary-cellular-automata-661018229362</a></li>
+<li>E. Weisstein, MathWorld news on WolframTones (2005): <a href="https://mathworld.wolfram.com/news/2005-09-12/wolframtones/" rel="noopener">https://mathworld.wolfram.com/news/2005-09-12/wolframtones/</a></li>
+<li>keepitwiel, rule 30 as a sine-tone score (2022): <a href="https://keepitwiel.github.io/2022/06/12/automatone.html" rel="noopener">https://keepitwiel.github.io/2022/06/12/automatone.html</a></li>
+<li>Chaosynth background: <a href="https://www.granularsynthesis.com/chaosynth.php" rel="noopener">https://www.granularsynthesis.com/chaosynth.php</a>. Miranda's CA-driven granular synthesis; the page gives no mapping details, so his method is <em>unverified</em> here.</li>
+</ul>
+<hr />
+<h2>3. Fractal orbit sonification (Mandelbrot and Julia)</h2>
+<p><strong>What it is.</strong> Pick a complex number c. Start from z₀ = 0 and repeat z → z² + c. The points z₀, z₁, z₂ … form an <strong>orbit</strong>. Here each orbit point becomes an audio sample: the real part goes to the left speaker and the imaginary part to the right.</p>
+<ul>
+<li>In Mandelbrot mode the pad picks c and z₀ = 0.</li>
+<li>In Julia mode c is frozen and the pad picks z₀.</li>
+<li>The map under the pad shows the set, so you can see where its edge is.</li>
+</ul>
+<p><strong>The math, as implemented.</strong> This copies CodeParade's Fractal Sound Explorer, whose source I read.</p>
+<ul>
+<li>One iteration per step, at 30–12,000 steps per second, with cosine interpolation between steps.</li>
+<li>Output = z − z̄, where z̄ ← 0.99·z̄ + 0.01·z is the running centre of the orbit.</li>
+<li>If |d|² &gt; 2, then d ← 2d / |d|². Big excursions fold back inward, so escapes cannot blast.</li>
+<li>If |z|² &gt; 1000 the orbit has escaped, and it restarts from z₀.</li>
+<li>Optional powers zᵖ + c for p = 2…5, which are the "Multibrot" sets.</li>
+</ul>
+<p><strong>Why it sounds like that</strong> (from the dynamics, checked numerically here):</p>
+<ul>
+<li><strong>In a period-q bulb</strong>, the orbit settles onto a cycle of q points, so you hear a steady pitch of (step rate) / q. Crossing from bulb to bulb therefore plays the <strong>undertone series</strong>. The rabbit preset is a 3-cycle: 660 steps/s gives 220 Hz.</li>
+<li><strong>Inside the main cardioid</strong>, the orbit spirals into a fixed point z*. Its multiplier is λ = 2z*, and the cardioid points are c = λ/2 − λ²/4. Each restart therefore rings like a damped sine at (arg λ / 2π) × step rate, decaying at |λ| per step. That is a resonator with a formant: the "Formant voice" preset has |λ| = 0.965, rings at 441 Hz, and restarts 110 times a second.</li>
+<li><strong>Outside the set</strong>, the orbit escapes after n steps and restarts, so the pitch is about step rate / n. Near the edge, n grows and the pitch drops.</li>
+<li><strong>The cusp at c = ¼</strong> ("parabolic implosion"): n ≈ π / √(c − ¼). I checked this: c = 0.2512 escapes after 91 steps, and the formula predicts 90.7. This is a standard result whose source I did not open, so mark it <em>unverified</em>.</li>
+<li><strong>The Siegel disk</strong> at c ≈ −0.390541 − 0.586788i: there |λ| = 1 (computed: 1.0000002) and the rotation is the golden-mean angle (0.382 turns per step). Orbits circle forever on invariant curves, giving an inharmonic, never-repeating tone. The disk itself is general knowledge, <em>unverified</em>; the numbers were computed here.</li>
+</ul>
+<p><strong>How I tamed it.</strong></p>
+<ul>
+<li>The running-mean DC removal and the 1/r fold above.</li>
+<li>A smoothed glide on c (about 15 ms), snapped instantly on restart.</li>
+<li>In Julia mode, moving z₀ restarts the orbit.</li>
+<li>An orbit that has gone silent restarts itself after about 60 ms, so the instrument never goes dead.</li>
+<li>The worklet's NaN guard is also active, but the escape test <code>!(|z|² ≤ 1000)</code> already catches NaN.</li>
+<li>A local copy of the orbit classifies each point (cycle length, escape time, ring frequency) and shows it as text under the pad.</li>
+</ul>
+<p><strong>Other approaches seen.</strong></p>
+<ul>
+<li>Backtrace (2013) maps orbit radius and angle to synth parameters instead of samples.</li>
+<li>Kerkez (Bridges 2011) maps escape time to scale notes.</li>
+<li>Peak &amp; Frame's program plays a tone set by each orbit point's distance from the origin.</li>
+</ul>
+<p><strong>Sources.</strong></p>
+<ul>
+<li>CodeParade, Fractal Sound Explorer: <a href="https://codeparade.itch.io/fractal-sound-explorer" rel="noopener">https://codeparade.itch.io/fractal-sound-explorer</a></li>
+<li>Its source, with the <code>Synth::onGetData</code> orbit-to-audio code: <a href="https://raw.githubusercontent.com/HackerPoet/FractalSoundExplorer/main/Main.cpp" rel="noopener">https://raw.githubusercontent.com/HackerPoet/FractalSoundExplorer/main/Main.cpp</a></li>
+<li>Backtrace, "Mandlebrot Sonifications" (2013): <a href="https://backtrace.blogspot.com/2013/02/mandlebrot-sonifications.html" rel="noopener">https://backtrace.blogspot.com/2013/02/mandlebrot-sonifications.html</a></li>
+<li>B. Kerkez, "Mandelbrot Sound Map", Bridges 2011: <a href="https://archive.bridgesmathart.org/2011/bridges2011-535.pdf" rel="noopener">https://archive.bridgesmathart.org/2011/bridges2011-535.pdf</a></li>
+<li>Peak &amp; Frame, <em>WaitingForMandelbro</em> orbit music: <a href="https://www.math.union.edu/research/chaos/MandelbrotInstr.html" rel="noopener">https://www.math.union.edu/research/chaos/MandelbrotInstr.html</a></li>
+</ul>
+<hr />
+<h2>4. Nonlinear feedback: considered, not built</h2>
+<p><strong>What it is.</strong></p>
+<ul>
+<li><strong>Feedback FM (or PM).</strong> An oscillator modulates its own phase: y[n] = sin(ω n + β·y[n−1]). Tomisawa's 1979 patent (US 4249447) introduced it. That Yamaha's FM synths use it, averaging the feedback over two samples, comes from the practitioner threads below, not from the patent.</li>
+<li><strong>Feedback AM (FBAM).</strong> y[n] = cos(ω₀ n)·(1 + β·y[n−1]).</li>
+<li><strong>Wavefolding.</strong> Driving a sine past a threshold so it folds back on itself (Buchla 259, Serge).</li>
+</ul>
+<p><strong>Why it sounds like that.</strong></p>
+<ul>
+<li>As β grows, feedback FM goes from a sine to a sawtooth-like wave with a roughly 1/f spectrum.</li>
+<li>At high β, one forum post reports, it "begins to behave like the logistic map": period doubling, then chaos and loud energy near Nyquist.</li>
+<li>Averaging the last two outputs (the DX-style trick) gives "a sharper saw before it starts breaking down into noise".</li>
+<li>FBAM stays stable while |β·a_N| &lt; 1, but in practice aliasing limits it first. The authors suggest oversampling or adding harmonics to the modulator.</li>
+<li>Wavefolding generates rich harmonics and needs BLAMP anti-aliasing with oversampling.</li>
+</ul>
+<p><strong>Why it was not built.</strong> The period-doubling route overlaps with the other agent's logistic map. Three stable engines also fit the timebox better. A mild version could later be a "Feedback" knob on any Chaos Lab oscillator: the sin(φ + β·y[n−1]) form with two-sample averaging, 2× oversampling and β ≤ 1.5 for safety.</p>
+<p><strong>Sources.</strong></p>
+<ul>
+<li>Kleimola, Lazzarini, Välimäki, Timoney, "Feedback Amplitude Modulation Synthesis", EURASIP 2011: <a href="https://mural.maynoothuniversity.ie/4193/1/VL_feedback.pdf" rel="noopener">https://mural.maynoothuniversity.ie/4193/1/VL_feedback.pdf</a></li>
+<li>Lazzarini &amp; Timoney, "Higher-Order Frequency Modulation Synthesis" (2023), which cites Tomisawa's patent: <a href="https://arxiv.org/pdf/2305.07909" rel="noopener">https://arxiv.org/pdf/2305.07909</a></li>
+<li>Esqueda, Pöntynen, Välimäki, Parker, "Virtual Analog Buchla 259 Wavefolder", DAFx 2017: <a href="https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg" rel="noopener">https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg</a></li>
+<li>Forum evidence (practitioners, not peer-reviewed):</li>
+<li><a href="https://community.native-instruments.com/discussion/comment/199547" rel="noopener">https://community.native-instruments.com/discussion/comment/199547</a></li>
+<li><a href="https://community.vcvrack.com/t/frequency-modulation-feedback-behaviour/9981" rel="noopener">https://community.vcvrack.com/t/frequency-modulation-feedback-behaviour/9981</a></li>
+</ul>
+<hr />
+<h2>Ideas for bringing this into Spectral Lab</h2>
+<ol>
+<li><strong>Automaton as a table source.</strong> Spectral Lab's source table already is "rows = partials". Add an <em>Automaton</em> table: rule plus seed, with rows switched on and off by the cells (centre = row 1). It would step one generation per beat (Image Tempo) or per LFO cycle, crossfading as Glide does here, so the timbre evolves by itself. Rule 90 gives a 36-step looping phrase on 64 rows.</li>
+<li><strong>Formula tables and formula LFOs.</strong> Reuse the safe compiler for user-typed table formulas, with level of row k = f(k, a, b), for example <code>(k*a&amp;k&gt;&gt;b)</code>. A bytebeat formula ticking at tempo could also be a stepped, self-similar LFO source that targets morph, tilt or pan.</li>
+<li><strong>Orbit LFO.</strong> A 2-D modulation source: Re z → one target, Im z → another. c would be picked on a tiny Mandelbrot map. Period-q bulbs give q-step patterns locked to tempo (q = 3, 5, 7 for polyrhythms), cardioid points give decaying swells, and near-edge points give long, irregular drifts.</li>
+</ol>
+</article>
+</main>
+</body>
+</html>
