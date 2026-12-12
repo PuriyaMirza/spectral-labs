@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Lab · Formulas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Michroma&display=swap">
+<style>
+/* Chaos Lab · Formulas. Same instrument family as Spectral Lab: its colour tokens, fonts and module / button / chip / segment / slider styling.
+   Three engines that turn a formula into sound: bytebeat (a counter through a one-line formula), an elementary cellular automaton, and fractal orbits. */
+:root{
+  --panel:#E1E3E4; --module:#F4F5F5; --ink:#1A1E22; --muted:#5B6269; --line:#CBD0D3;
+  --screen:#161B20; --screen-ink:#9AA4AE; --grid:#262D34;
+  --src:#2C6BD3; --xf:#D47A14; --ren:#CC3B2A; --mod:#6A4BD1; --on-accent:#FFFFFF; --ren-soft:#F4C6BE;
+  --pad:#FBFBFA; --pad-edge:#C3C8CC; --pad-on:#F6D3CC; --shade:rgba(10,14,18,.22);
+  --f-display:"Michroma","Eurostile","Arial",sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Azeret Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+    --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+    --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+    --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+  --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+  --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+  --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:calc(18px + env(safe-area-inset-top,0px)) calc(28px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent}
+.wrap{max-width:780px;margin:0 auto;display:grid;gap:12px}
+.col{display:grid;gap:12px;min-width:0;align-content:start}
+@media (min-width:900px){
+  .wrap{max-width:1240px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .wrap>.top{grid-column:1/-1}
+}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:0 4px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.mark{margin:0;font-family:var(--f-display);font-weight:400;font-size:18px;letter-spacing:.12em;text-transform:uppercase;line-height:1.2;text-wrap:balance}
+.sub{margin:5px 0 0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.status{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--module);
+  font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.led{width:7px;height:7px;border-radius:50%;background:var(--line);flex:none}
+.status.live .led{background:var(--ren)}
+.btn.snd.need{background:var(--ren);border-color:var(--ren);color:var(--on-accent);font-weight:600}
+
+/* modules */
+.module{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;min-width:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.tag{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--line));box-shadow:inset 0 0 0 2.5px var(--shade)}
+.tag.src{--dot:var(--src)} .tag.xf{--dot:var(--xf)} .tag.ren{--dot:var(--ren)} .tag.mod{--dot:var(--mod)} .tag.play{--dot:var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.lbl-s{font-size:12px;color:var(--muted)}
+.note{margin:0;font-size:12.5px;color:var(--muted);max-width:66ch}
+.hint{font-family:var(--f-mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* screens */
+.screen{background:var(--screen);border-radius:9px;padding:8px 8px 10px;display:grid;gap:6px}
+.readout{margin:0;padding-inline:2px;font-family:var(--f-mono);font-size:11px;color:var(--screen-ink);font-variant-numeric:tabular-nums;min-height:1.45em;overflow-wrap:anywhere}
+#pad{display:block;width:100%;aspect-ratio:1.12;touch-action:none;cursor:crosshair;border-radius:6px;-webkit-user-select:none;user-select:none}
+#vis{display:block;width:100%;height:clamp(170px,48vw,270px);border-radius:4px}
+@media (min-width:900px){ #pad{aspect-ratio:1.3} }
+
+/* controls (44 px touch targets) */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);max-width:100%}
+.seg button{appearance:none;border:0;border-left:1px solid var(--line);background:transparent;color:var(--ink);font:500 13px/1 var(--f-body);min-height:44px;padding:0 13px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--seg-on,var(--ink));color:var(--on-accent)}
+.seg.src{--seg-on:var(--src)} .seg.ren{--seg-on:var(--ren)} .seg.mod{--seg-on:var(--mod)} .seg.xf{--seg-on:var(--xf)}
+.seg.full{display:flex;width:100%}
+.seg.full button{flex:1 1 0;padding:0 4px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px/1.15 var(--f-body);min-height:44px;padding:0 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;text-align:left}
+.chip[aria-pressed="true"]{background:var(--src);border-color:var(--src);color:var(--on-accent)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px/1 var(--f-body);min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ren);border-color:var(--ren);color:var(--on-accent)}
+.btn.quiet{background:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+.playbtn{appearance:none;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:64px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);font:600 17px/1 var(--f-body);letter-spacing:.02em;cursor:pointer;touch-action:manipulation}
+.playbtn svg{flex:none}
+.playbtn .ic-stop{display:none}
+.playbtn[aria-pressed="true"]{background:var(--ren);border-color:var(--ren);color:var(--on-accent)}
+.playbtn[aria-pressed="true"] .ic-play{display:none}
+.playbtn[aria-pressed="true"] .ic-stop{display:block}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 22px;--acc:var(--xf)}
+.sliders.src{--acc:var(--src)} .sliders.ren{--acc:var(--ren)} .sliders.mod{--acc:var(--mod)}
+.sl{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 10px;min-width:0}
+.sl label{font-size:13px;font-weight:500}
+.sl output{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl input{grid-column:1/-1;width:100%;margin:0;height:44px;accent-color:var(--acc);cursor:pointer;background:transparent}
+.num{width:96px;min-height:44px;font:500 16px/1 var(--f-mono);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+
+/* engine text */
+.eq{margin:0;font-family:var(--f-mono);font-size:12.5px;line-height:1.65;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.what{margin:0;font-size:14px;max-width:68ch}
+.try{margin:0;font-size:13px;color:var(--muted);max-width:68ch}
+.try b{color:var(--ink);font-weight:600}
+.flabel{font-size:13px;font-weight:500}
+.formula{display:block;width:100%;min-height:64px;resize:vertical;font:16px/1.45 var(--f-mono);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.formula.bad{border-color:var(--ren);box-shadow:inset 0 0 0 1px var(--ren)}
+.msg{margin:0;font-family:var(--f-mono);font-size:11.5px;color:var(--muted);min-height:1.45em;flex:1 1 180px;overflow-wrap:anywhere}
+.msg.err{color:var(--ren)}
+.credit{margin:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ctl{display:grid;gap:10px}
+.split{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px}
+@media (prefers-reduced-motion:no-preference){.playbtn,.chip,.btn,.seg button{transition:background-color .08s,border-color .08s}}
+</style>
+</head>
+<body>
+
+<main class="wrap" id="wrap">
+  <header class="top">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Spectral Lab</a><span aria-hidden="true">/</span><a href="./">Chaos Lab</a></nav>
+      <h1 class="mark">Chaos Lab · Formulas</h1>
+      <p class="sub">bytebeat · cellular automata · fractal orbits</p>
+    </div>
+    <div class="row">
+      <button class="btn snd need" id="snd" type="button">Tap for sound</button>
+      <div class="status" id="status" role="status" aria-live="polite"><span class="led"></span><span id="status-txt">Audio off · tap for sound</span></div>
+    </div>
+  </header>
+
+  <div class="col">
+    <section class="module" aria-labelledby="t-eng">
+      <div class="mhead">
+        <h2 class="tag play" id="t-eng">Engine</h2>
+        <span class="hint" id="eng-hint"></span>
+      </div>
+      <div class="seg full" id="eng-seg" role="group" aria-label="Engine">
+        <button type="button" data-eng="byte">Bytebeat</button>
+        <button type="button" data-eng="ca">Automaton</button>
+        <button type="button" data-eng="orb">Orbit</button>
+      </div>
+      <button class="playbtn" id="play" type="button" aria-pressed="false">
+        <svg class="ic-play" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 3.5v15l12.5-7.5z" fill="currentColor"/></svg>
+        <svg class="ic-stop" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="5" y="5" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+        <span id="play-txt">Play</span>
+      </button>
+      <div class="sliders ren" id="vol-wrap"></div>
+      <p class="note">On iPhone, tapping Play also starts a silent clip so the sound plays even with the ring/silent switch on silent. Use the side buttons for loudness.</p>
+    </section>
+
+    <section class="module" aria-labelledby="t-pad">
+      <div class="mhead">
+        <h2 class="tag xf" id="t-pad">XY pad</h2>
+        <span class="hint" id="pad-hint">drag · arrows</span>
+      </div>
+      <div class="screen">
+        <canvas id="pad" tabindex="0" aria-describedby="pad-read"></canvas>
+        <p class="readout" id="pad-read" aria-live="polite"></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="module" aria-labelledby="t-vis">
+      <div class="mhead">
+        <h2 class="tag ren" id="t-vis">Inside the math</h2>
+        <span class="hint" id="vis-hint"></span>
+      </div>
+      <div class="screen">
+        <canvas id="vis" aria-hidden="true"></canvas>
+        <p class="readout" id="vis-read"></p>
+      </div>
+    </section>
+
+    <section class="module" aria-labelledby="t-info">
+      <div class="mhead">
+        <h2 class="tag src" id="t-info">Bytebeat</h2>
+        <button class="btn" id="rand" type="button">Randomize</button>
+      </div>
+      <pre class="eq" id="eq"></pre>
+      <p class="what" id="what"></p>
+      <p class="try" id="try"></p>
+      <div class="chips" id="presets" role="group" aria-label="Presets"></div>
+
+      <div class="ctl" id="ctl-byte">
+        <label class="flabel" for="formula">Formula f(t) · variables t, a, b</label>
+        <textarea class="formula" id="formula" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="f-msg"></textarea>
+        <div class="split">
+          <p class="msg" id="f-msg" role="status"></p>
+          <button class="btn" id="f-restart" type="button">Restart t</button>
+        </div>
+        <p class="credit" id="credit"></p>
+      </div>
+
+      <div class="ctl" id="ctl-ca" hidden>
+        <div class="row"><span class="lbl-s">Read cells as</span>
+          <div class="seg mod" id="ca-mode" role="group" aria-label="Read cells as">
+            <button type="button" data-v="spec">Spectrum</button><button type="button" data-v="wave">Wave</button><button type="button" data-v="rhythm">Rhythm</button>
+          </div>
+        </div>
+        <div class="row"><span class="lbl-s">Seed</span>
+          <div class="seg mod" id="ca-seed" role="group" aria-label="Seed">
+            <button type="button" data-v="one">One cell</button><button type="button" data-v="random">Random</button>
+          </div>
+          <button class="btn" id="ca-reseed" type="button">Reseed</button>
+        </div>
+        <div class="row"><label class="lbl-s" for="ca-rule">Any rule (0–255)</label><input class="num" id="ca-rule" type="number" min="0" max="255" step="1" inputmode="numeric"></div>
+      </div>
+
+      <div class="ctl" id="ctl-orb" hidden>
+        <div class="row"><span class="lbl-s">Set</span>
+          <div class="seg src" id="orb-set" role="group" aria-label="Which set">
+            <button type="button" data-v="m">Mandelbrot (pad = c)</button><button type="button" data-v="j">Julia (pad = z₀)</button>
+          </div>
+          <button class="btn" id="orb-restart" type="button">Restart orbit</button>
+        </div>
+      </div>
+
+      <div class="sliders" id="sliders"></div>
+    </section>
+  </div>
+</main>
+
+<script type="text/plain" id="dsp-src">
+'use strict';
+/* Shared by the AudioWorklet (live and offline) and by the page, which uses compileFormula to check formulas before sending them. */
+
+/* ---------- bytebeat: safe formula compiler ----------
+   The formula is tokenized and checked against a whitelist BEFORE anything is compiled: the variables t, a and b, numbers,
+   + - * / % & | ^ ~ << >> >>> ?: comparisons, brackets, commas and a short list of Math functions. No dots (except inside numbers),
+   quotes, brackets [], braces, '=' or ';' can pass, so the compiled function cannot reach any other global. */
+const F_FUNCS = ['sin', 'cos', 'tan', 'abs', 'floor', 'ceil', 'round', 'sqrt', 'min', 'max', 'pow', 'log', 'exp', 'sign', 'tanh', 'atan'];
+const F_VARS = ['t', 'a', 'b'];
+const F_MAXLEN = 300;
+function tokenizeFormula(src) {
+  if (typeof src !== 'string') return { err: 'The formula must be text.' };
+  if (src.length > F_MAXLEN) return { err: 'Too long: keep it under ' + F_MAXLEN + ' characters.' };
+  const toks = [];
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') { i++; continue; }
+    const rest = src.slice(i);
+    let m = /^(?:0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(rest);
+    if (m) {
+      i += m[0].length;
+      if (i < src.length && /[A-Za-z0-9_$.]/.test(src[i])) return { err: 'Unexpected “' + src[i] + '” right after the number ' + m[0] + '.' };
+      toks.push({ k: 'num', v: m[0] });
+      continue;
+    }
+    m = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(rest);
+    if (m) {
+      let w = m[0], j = i + w.length;
+      if (w === 'Math' && src[j] === '.') { const m2 = /^[A-Za-z]+/.exec(src.slice(j + 1)); if (m2) { w = m2[0]; j += 1 + w.length; } }
+      if (F_VARS.indexOf(w) >= 0) toks.push({ k: 'var', v: w });
+      else if (F_FUNCS.indexOf(w) >= 0) toks.push({ k: 'fn', v: w });
+      else if (w === 'PI') toks.push({ k: 'num', v: 'PI' });
+      else return { err: '“' + w + '” is not allowed. Use t, a, b, numbers, operators, PI and ' + F_FUNCS.join(' ') + '.' };
+      i = j;
+      continue;
+    }
+    const s3 = src.substr(i, 3), s2 = src.substr(i, 2);
+    if (s3 === '>>>' || s3 === '===' || s3 === '!==') { toks.push({ k: 'op', v: s3 }); i += 3; continue; }
+    if (s2 === '>>' || s2 === '<<' || s2 === '<=' || s2 === '>=' || s2 === '==' || s2 === '!=') { toks.push({ k: 'op', v: s2 }); i += 2; continue; }
+    if (ch === '(' || ch === ')') { toks.push({ k: ch, v: ch }); i++; continue; }
+    if ('+-*/%&|^~?:<>,'.indexOf(ch) >= 0) { toks.push({ k: 'op', v: ch }); i++; continue; }
+    return { err: '“' + ch + '” is not allowed here.' };
+  }
+  if (!toks.length) return { err: 'Type a formula, for example t*(a&t>>b).' };
+  return { toks: toks };
+}
+function compileFormula(src) {
+  const r = tokenizeFormula(src);
+  if (r.err) return r;
+  const T = r.toks;
+  let depth = 0, operand = true;
+  for (let i = 0; i < T.length; i++) {
+    const tk = T[i], nx = T[i + 1];
+    if (operand) {
+      if (tk.k === 'num' || tk.k === 'var') operand = false;
+      else if (tk.k === 'fn') { if (!nx || nx.k !== '(') return { err: tk.v + ' needs brackets, like ' + tk.v + '(t).' }; }
+      else if (tk.k === '(') depth++;
+      else if (tk.v === '+' || tk.v === '-' || tk.v === '~') { /* unary */ }
+      else return { err: 'Expected a number, t, a, b or “(” before “' + tk.v + '”.' };
+    } else {
+      if (tk.k === ')') { depth--; if (depth < 0) return { err: 'There is a “)” without a matching “(”.' }; }
+      else if (tk.k === 'op' && tk.v !== '~') operand = true;
+      else return { err: 'Missing an operator before “' + tk.v + '”.' };
+    }
+  }
+  if (operand) return { err: 'The formula ends too early.' };
+  if (depth !== 0) return { err: 'A “(” is never closed.' };
+  const body = T.map(function (tk) { return tk.v; }).join(' ');
+  let fn;
+  try {
+    const make = new Function('M', '"use strict";const ' + F_FUNCS.map(function (f) { return f + '=M.' + f; }).join(',') + ',PI=M.PI;return function(t,a,b){return (' + body + ');};');
+    fn = make(Math);
+  } catch (e) { return { err: 'Cannot read this formula (' + (e && e.message ? e.message : 'syntax error') + ').' }; }
+  try { const probe = [0, 1, 255, 4097, 65536, 1048575]; for (let i = 0; i < probe.length; i++) fn(probe[i], 1, 1); }
+  catch (e) { return { err: 'The formula fails when run (' + (e && e.message ? e.message : 'error') + ').' }; }
+  return { fn: fn, body: body };
+}
+
+/* ---------- cellular automaton tour: 16 rules ordered from orderly to chaotic (Wolfram classes) ---------- */
+const CA_TOUR = [4, 50, 184, 109, 73, 105, 150, 90, 60, 126, 18, 22, 54, 110, 45, 30];
+
+function mulberry32(a) {
+  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+if (typeof AudioWorkletProcessor !== 'undefined') {
+  const TBL = 2048, TM = TBL - 1;
+  const SINT = new Float32Array(TBL);
+  for (let i = 0; i < TBL; i++) SINT[i] = Math.sin(2 * Math.PI * i / TBL);
+  const COS64 = new Float64Array(64), SIN64 = new Float64Array(64);
+  for (let i = 0; i < 64; i++) { COS64[i] = Math.cos(2 * Math.PI * i / 64); SIN64[i] = Math.sin(2 * Math.PI * i / 64); }
+  const PENTA = [0, 3, 5, 7, 10, 12, 15, 17].map(function (s) { return Math.pow(2, s / 12); });
+  const num = function (v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; };
+
+  class ChaosFormulas extends AudioWorkletProcessor {
+    constructor(options) {
+      super();
+      const o = (options && options.processorOptions) || {};
+      this.sr = sampleRate;
+      this.offline = !!o.offline;
+      this.P = { byte: {}, ca: {}, orb: {} };
+      this.engine = this.P[o.engine] ? o.engine : 'byte';
+      if (o.params) this.P[this.engine] = Object.assign({}, o.params);
+      this.playing = !!o.playing;
+      this.fade = 0;
+      this.fadeTarget = this.playing ? 1 : 0;
+      this.fadeStep = 1 / (0.05 * this.sr);      // 50 ms linear fades for start, stop and engine switch
+      this.pending = null;
+      this.k20 = 1 - Math.exp(-1 / (0.02 * this.sr));  // 20 ms parameter smoothing
+      this.dcR = 1 - 2 * Math.PI * 10 / this.sr;     // DC blocker corner ~10 Hz
+      this.dxL = 0; this.dyL = 0; this.dxR = 0; this.dyR = 0;
+      this.oL = 0; this.oR = 0;
+      this.postN = 0;
+      this.bfn = null; this.bsrc = '';
+      this.testNaN = num(o.testNaNAt, -1); this.sampleN = 0;   // test only: inject one NaN to prove the guard
+      this.resetEngine(this.engine);
+      this.port.onmessage = (e) => this.onMsg(e.data);
+    }
+    onMsg(m) {
+      if (!m || typeof m !== 'object') return;
+      if (m.type === 'play') { this.playing = !!m.on; if (!this.pending) this.fadeTarget = this.playing ? 1 : 0; }
+      else if (m.type === 'engine' && this.P[m.id]) { this.pending = { id: m.id, params: m.params || {} }; this.fadeTarget = 0; }
+      else if (m.type === 'params' && this.P[m.engine] && m.params) {
+        Object.assign(this.P[m.engine], m.params);
+        if (m.engine === 'byte' && typeof m.params.formula === 'string' && m.params.formula !== this.bsrc) this.setFormula(m.params.formula);
+        if (m.engine === 'orb' && this.engine === 'orb') {
+          // a new set or power, or a new start point z₀ in Julia mode, restarts the orbit from z₀ with c snapped (no glide)
+          if ('set' in m.params || 'power' in m.params) { this.oReseed = true; this.oSnap = true; }
+          else if (this.P.orb.set === 'j' && ('zr' in m.params || 'zi' in m.params)) this.oReseed = true;
+        }
+      }
+      else if (m.type === 'reseed') {
+        if (m.engine === 'ca' && this.engine === 'ca') this.caSeed();
+        else if (m.engine === 'orb' && this.engine === 'orb') { this.oReseed = true; this.oSnap = true; }
+        else if (m.engine === 'byte' && this.engine === 'byte') { this.btf = 0; this.bt = -1; }
+      }
+    }
+    resetEngine(id) {
+      if (id === 'byte') this.initByte();
+      else if (id === 'ca') this.initCA();
+      else this.initOrb();
+    }
+
+    /* ---------- engine 1: bytebeat ---------- */
+    initByte() {
+      const P = this.P.byte;
+      this.btf = 0; this.bt = -1; this.bvL = 0; this.bvR = 0;
+      this.l1 = 0; this.l2 = 0; this.r1 = 0; this.r2 = 0;
+      this.bRate = num(P.rate, 8000); this.bTone = num(P.tone, 8000);
+      if (typeof P.formula === 'string' && P.formula !== this.bsrc) this.setFormula(P.formula);
+    }
+    setFormula(src) {
+      const r = compileFormula(src);
+      if (r.fn) { this.bfn = r.fn; this.bsrc = src; if (!this.offline) this.port.postMessage({ type: 'fok' }); }
+      else if (!this.offline) this.port.postMessage({ type: 'ferr', err: r.err });
+    }
+    byteSample() {
+      const P = this.P.byte, k = this.k20;
+      this.bRate += (num(P.rate, 8000) - this.bRate) * k;
+      this.bTone += (num(P.tone, 8000) - this.bTone) * k;
+      this.btf += this.bRate / this.sr;
+      const ti = Math.floor(this.btf);
+      if (ti !== this.bt) {
+        this.bt = ti;
+        const fn = this.bfn;
+        if (fn) {
+          const bits = Math.min(12, Math.max(4, num(P.bits, 8) | 0)), mask = (1 << bits) - 1, half = mask / 2;
+          const a = num(P.a, 0) | 0, b = num(P.b, 0) | 0, wd = num(P.width, 0);
+          let v = 0, w = 0;
+          try { v = fn(ti, a, b); w = wd > 0.005 ? fn(ti - Math.round(wd * 0.025 * this.bRate), a, b) : v; } catch (e) { v = 0; w = 0; }
+          // x & mask is always a finite integer (NaN and Infinity become 0), so the output stays in −1…1
+          this.bvL = ((v & mask) - half) / half;
+          this.bvR = ((w & mask) - half) / half;
+        }
+      }
+      const c = 1 - Math.exp(-2 * Math.PI * this.bTone / this.sr);
+      this.l1 += (this.bvL - this.l1) * c; this.l2 += (this.l1 - this.l2) * c;
+      this.r1 += (this.bvR - this.r1) * c; this.r2 += (this.r1 - this.r2) * c;
+      this.oL = this.l2 * 0.5; this.oR = this.r2 * 0.5;
+    }
+
+    /* ---------- engine 2: elementary cellular automaton ---------- */
+    initCA() {
+      const P = this.P.ca;
+      this.rng = mulberry32((num(P.seedNum, 0) | 0) || 20111002);
+      this.cells = new Uint8Array(64); this.nextc = new Uint8Array(64);
+      this.tA = new Float32Array(TBL); this.tB = new Float32Array(TBL); this.tN = new Float32Array(TBL);
+      this.xf = 1; this.xfStep = 0;
+      this.cph = 0; this.gph = 0; this.gen = 0; this.uni = 0;
+      this.cF0 = num(P.f0, 65.4); this.cRate = num(P.rate, 4);
+      this.phOff = new Int32Array(40);
+      const pr = mulberry32(777);
+      for (let h = 0; h < 40; h++) this.phOff[h] = (pr() * TBL) | 0;
+      this.vo = [];
+      for (let j = 0; j < 8; j++) this.vo.push({ amp: 0, att: false, ph: 0 });
+      this.caSeed();
+      this.caBuild(true);
+    }
+    caSeed() {
+      const P = this.P.ca, c = this.cells;
+      c.fill(0);
+      if (P.seed === 'random') {
+        const d = Math.min(0.95, Math.max(0.05, num(P.dens, 0.5)));
+        let s = 0;
+        for (let i = 0; i < 64; i++) { c[i] = this.rng() < d ? 1 : 0; s += c[i]; }
+        if (s === 0) c[(this.rng() * 64) | 0] = 1;
+        if (s === 64) c[(this.rng() * 64) | 0] = 0;
+      } else c[32] = 1;
+      this.uni = 0;
+      if (!this.offline) this.port.postMessage({ type: 'gen', cells: c.slice(), gen: this.gen, seeded: true });
+    }
+    caStep() {
+      const P = this.P.ca, rule = num(P.rule, 90) & 255, c = this.cells, nx = this.nextc;
+      // each cell looks at (left, self, right) = a 3-bit number 0…7; that bit of the rule number is its new state
+      for (let i = 0; i < 64; i++) nx[i] = (rule >> ((c[(i + 63) & 63] << 2) | (c[i] << 1) | c[(i + 1) & 63])) & 1;
+      const mu = num(P.mut, 0), p = mu * mu * 0.08;
+      if (p > 0) for (let i = 0; i < 64; i++) if (this.rng() < p) nx[i] ^= 1;
+      this.cells = nx; this.nextc = c; this.gen++;
+      let s = 0;
+      for (let i = 0; i < 64; i++) s += nx[i];
+      if (s === 0 || s === 64) { if (++this.uni >= 4) this.caSeed(); } else this.uni = 0;   // a dead or full row reseeds itself
+      if (P.mode === 'rhythm') { for (let j = 0; j < 8; j++) if (this.cells[28 + j]) this.vo[j].att = true; }
+      else this.caBuild(false);
+      if (!this.offline) this.port.postMessage({ type: 'gen', cells: this.cells.slice(), gen: this.gen });
+    }
+    caBuild(instant) {
+      const P = this.P.ca, c = this.cells, N = this.tN, br = Math.min(1, Math.max(0, num(P.bright, 0.5)));
+      N.fill(0);
+      if (P.mode === 'wave') {
+        // the row is one cycle of the waveform; rebuilt from its first 32 harmonics so it is band-limited
+        const roll = 1 - br;
+        for (let h = 1; h <= 32; h++) {
+          let re = 0, im = 0;
+          for (let j = 0; j < 64; j++) if (c[j]) { const k = (h * j) & 63; re += COS64[k]; im -= SIN64[k]; }
+          const amp = Math.sqrt(re * re + im * im) * Math.pow(h, -roll);
+          if (amp < 1e-9) continue;
+          const off = Math.round((Math.atan2(im, re) / (2 * Math.PI) + 0.25) * TBL);
+          for (let i = 0; i < TBL; i++) N[i] += amp * SINT[(h * i + off) & TM];
+        }
+      } else {
+        // spectrum: distance from the centre cell is the harmonic number (centre = fundamental, edges = harmonic 33)
+        const tilt = 2.0 - 1.6 * br;
+        for (let d = 0; d <= 32; d++) {
+          const on = d === 0 ? c[32] : d === 32 ? c[0] : (c[32 + d] + c[32 - d]) * 0.5;
+          if (!on) continue;
+          const h = d + 1, amp = on * Math.pow(h, -tilt), off = this.phOff[d];
+          for (let i = 0; i < TBL; i++) N[i] += amp * SINT[(h * i + off) & TM];
+        }
+      }
+      let pk = 0;
+      for (let i = 0; i < TBL; i++) { const a = N[i] < 0 ? -N[i] : N[i]; if (a > pk) pk = a; }
+      const g = pk > 1e-6 ? 0.9 / pk : 0;
+      for (let i = 0; i < TBL; i++) N[i] *= g;
+      if (instant) { this.tA.set(N); this.tB.set(N); this.xf = 1; this.xfStep = 0; return; }
+      const A = this.tA, B = this.tB, x = this.xf;
+      for (let i = 0; i < TBL; i++) A[i] += (B[i] - A[i]) * x;
+      B.set(N); this.xf = 0;
+      const per = 1 / Math.max(0.1, this.cRate);
+      const fs = Math.min(0.6, Math.max(0.004, num(P.glide, 0.5) * per));
+      this.xfStep = 1 / (fs * this.sr);
+    }
+    tread(p) {
+      const x = p * TBL, i0 = x | 0, fr = x - i0, j0 = i0 & TM, j1 = (i0 + 1) & TM, A = this.tA, B = this.tB;
+      const a = A[j0] + (A[j1] - A[j0]) * fr, b = B[j0] + (B[j1] - B[j0]) * fr;
+      return a + (b - a) * this.xf;
+    }
+    caSample() {
+      const P = this.P.ca, k = this.k20;
+      this.cRate += (Math.min(60, Math.max(0.25, num(P.rate, 4))) - this.cRate) * k;
+      this.cF0 += (Math.min(880, Math.max(20, num(P.f0, 65.4))) - this.cF0) * k;
+      this.gph += this.cRate / this.sr;
+      if (this.gph >= 1) { this.gph -= 1; this.caStep(); }
+      if (P.mode === 'rhythm') {
+        // 8 cells in the middle of the row are 8 mallets tuned to a minor pentatonic scale; a live cell strikes its mallet
+        const br = Math.min(1, Math.max(0, num(P.bright, 0.5)));
+        const tau = Math.min(1.2, Math.max(0.07, 1.6 / this.cRate));
+        const kd = Math.exp(-1 / (tau * this.sr)), ka = 1 - Math.exp(-1 / (0.0025 * this.sr));
+        let l = 0, r = 0;
+        for (let j = 0; j < 8; j++) {
+          const v = this.vo[j];
+          if (v.att) { v.amp += (1 - v.amp) * ka; if (v.amp > 0.985) v.att = false; }
+          else { v.amp *= kd; if (v.amp < 1e-5) { v.amp = 0; continue; } }
+          v.ph += this.cF0 * 2 * PENTA[j] / this.sr;
+          if (v.ph >= 1) v.ph -= 1;
+          const idx = (0.6 + 2.4 * br) * v.amp * v.amp;
+          const s = Math.sin(2 * Math.PI * v.ph + idx * Math.sin(4 * Math.PI * v.ph)) * v.amp;
+          const pan = 0.12 + 0.76 * j / 7;
+          l += s * (1 - pan); r += s * pan;
+        }
+        this.oL = l * 0.55; this.oR = r * 0.55;
+        return;
+      }
+      if (this.xf < 1) { this.xf += this.xfStep; if (this.xf > 1) this.xf = 1; }
+      this.cph += this.cF0 / this.sr;
+      if (this.cph >= 1) this.cph -= 1;
+      let pR = this.cph + 0.25;
+      if (pR >= 1) pR -= 1;
+      this.oL = this.tread(this.cph) * 0.6; this.oR = this.tread(pR) * 0.6;
+    }
+
+    /* ---------- engine 3: fractal orbit (z -> z^p + c) ---------- */
+    initOrb() {
+      const P = this.P.orb, j = P.set === 'j';
+      this.zr = 0; this.zi = 0; this.oi = 0; this.oph = 0;
+      this.dX = 0; this.dY = 0; this.pX = 0; this.pY = 0; this.mr = 0; this.mi = 0;
+      this.rsPh = 0; this.oReseed = true; this.oSnap = false; this.quiet = 0;
+      this.ocr = j ? num(P.jr, 0) : num(P.cr, 0); this.oci = j ? num(P.ji, 0) : num(P.ci, 0);
+      this.oStep = num(P.step, 2000);
+    }
+    orbIter() {
+      const P = this.P.orb, j = P.set === 'j';
+      const tcr = j ? num(P.jr, 0) : num(P.cr, 0), tci = j ? num(P.ji, 0) : num(P.ci, 0);
+      if (this.oSnap) { this.oSnap = false; this.ocr = tcr; this.oci = tci; }
+      const kc = 1 - Math.exp(-1 / Math.max(1, 0.015 * this.oStep));  // glide c over ~15 ms
+      this.ocr += (tcr - this.ocr) * kc; this.oci += (tci - this.oci) * kc;
+      const z0r = j ? num(P.zr, 0) : 0, z0i = j ? num(P.zi, 0) : 0;
+      let zr = this.zr, zi = this.zi;
+      if (this.oReseed) { this.oReseed = false; zr = z0r; zi = z0i; this.oi = 0; }
+      const p = Math.min(5, Math.max(2, num(P.power, 2) | 0));
+      let pr = zr, pi = zi;
+      for (let k = 1; k < p; k++) { const t = pr * zr - pi * zi; pi = pr * zi + pi * zr; pr = t; }
+      let nr = pr + this.ocr, ni = pi + this.oci;
+      this.oi++;
+      if (!(nr * nr + ni * ni <= 1000)) { nr = z0r; ni = z0i; this.oi = 0; }  // escaped (or NaN): start the orbit again
+      this.zr = nr; this.zi = ni;
+      this.mr = this.mr * 0.99 + nr * 0.01; this.mi = this.mi * 0.99 + ni * 0.01;  // running centre of the orbit
+      let dx = nr - this.mr, dy = ni - this.mi;
+      const m = dx * dx + dy * dy;
+      if (m > 2) { dx *= 2 / m; dy *= 2 / m; }  // big excursions fold back inward (1/r), so escapes cannot blast
+      // an orbit that has settled onto one point is silent: after ~60 ms of that, strike it again from z₀
+      if (m < 1e-8) { if (++this.quiet > 0.06 * this.oStep + 8) { this.quiet = 0; this.oReseed = true; } } else this.quiet = 0;
+      this.pX = this.dX; this.pY = this.dY; this.dX = dx; this.dY = dy;
+    }
+    orbSample() {
+      const P = this.P.orb;
+      this.oStep += (Math.min(12000, Math.max(20, num(P.step, 2000))) - this.oStep) * this.k20;
+      const rs = num(P.reseed, 0);
+      if (rs > 0) { this.rsPh += rs / this.sr; if (this.rsPh >= 1) { this.rsPh -= 1; this.oReseed = true; } }
+      this.oph += this.oStep / this.sr;
+      while (this.oph >= 1) { this.oph -= 1; this.orbIter(); }
+      const w = 0.5 - 0.5 * Math.cos(Math.PI * this.oph);   // cosine interpolation between orbit points
+      const x = this.pX + (this.dX - this.pX) * w, y = this.pY + (this.dY - this.pY) * w;
+      const ang = num(P.angle, 0) * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
+      this.oL = (x * ca - y * sa) * 0.95; this.oR = (x * sa + y * ca) * 0.95;
+    }
+
+    process(inputs, outputs) {
+      const out = outputs[0];
+      if (!out || !out.length) return true;
+      const L = out[0], R = out.length > 1 ? out[1] : null, n = L.length;
+      for (let i = 0; i < n; i++) {
+        if (this.fade < this.fadeTarget) { this.fade += this.fadeStep; if (this.fade > this.fadeTarget) this.fade = this.fadeTarget; }
+        else if (this.fade > this.fadeTarget) { this.fade -= this.fadeStep; if (this.fade < this.fadeTarget) this.fade = this.fadeTarget; }
+        if (this.pending && this.fade <= 0) {
+          this.engine = this.pending.id;
+          this.P[this.engine] = Object.assign({}, this.pending.params);
+          this.pending = null;
+          this.resetEngine(this.engine);
+          this.fadeTarget = this.playing ? 1 : 0;
+          this.dxL = this.dyL = this.dxR = this.dyR = 0;
+        }
+        let l = 0, r = 0;
+        if (this.fade > 0) {
+          if (this.engine === 'byte') this.byteSample(); else if (this.engine === 'ca') this.caSample(); else this.orbSample();
+          l = this.oL; r = this.oR;
+          if (this.sampleN++ === this.testNaN) l = NaN;
+          // NaN / Infinity / runaway guard: reset the engine and output silence, then fade back in
+          if (!(l === l && r === r && l < 1e4 && l > -1e4 && r < 1e4 && r > -1e4)) {
+            this.resetEngine(this.engine); this.fade = 0; l = 0; r = 0;
+            this.dxL = this.dyL = this.dxR = this.dyR = 0;
+            if (!this.offline) this.port.postMessage({ type: 'guard' });
+          }
+        }
+        const yl = l - this.dxL + this.dcR * this.dyL; this.dxL = l; this.dyL = yl;   // DC blocker
+        const yr = r - this.dxR + this.dcR * this.dyR; this.dxR = r; this.dyR = yr;
+        L[i] = Math.tanh(yl * this.fade);                                              // soft clip
+        if (R) R[i] = Math.tanh(yr * this.fade);
+      }
+      if (!this.offline && this.engine === 'byte' && this.fade > 0 && (this.postN += n) >= 2048) { this.postN = 0; this.port.postMessage({ type: 'bt', t: this.bt }); }
+      return true;
+    }
+  }
+  registerProcessor('chaos-formulas', ChaosFormulas);
+}
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const DSP_SRC = $('dsp-src').textContent;
+const SH = new Function(DSP_SRC + '\nreturn { compileFormula: compileFormula, CA_TOUR: CA_TOUR, mulberry32: mulberry32 };')();
+let wURL = null;
+const workletURL = () => wURL || (wURL = URL.createObjectURL(new Blob([DSP_SRC], { type: 'text/javascript' })));
+// The worklet loads from a Blob URL. A page opened from file:// has an opaque origin, so Chrome refuses its blob: worklets
+// as cross-origin; there (or if a host's policy refuses blob:) the same inlined code loads from a data: URL instead.
+let workletVia = '';
+async function loadWorklet(c) {
+  if (location.protocol !== 'file:') { try { await c.audioWorklet.addModule(workletURL()); workletVia = 'blob'; return; } catch (e) {} }
+  await c.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(DSP_SRC));
+  workletVia = 'data';
+}
+const DEFAULT_VOL = -12;
+const STORE = 'chaos-formulas-v1';
+const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const minus = s => String(s).replace(/-/g, '−');
+const fmtHz = v => v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 1 : 2) + ' kHz' : (v >= 100 ? Math.round(v) : v.toFixed(1)) + ' Hz';
+const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const noteName = f => { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 1); };
+const fmtC = (re, im, d = 4) => minus(re.toFixed(d)) + (im < 0 ? ' − ' : ' + ') + Math.abs(im).toFixed(d) + 'i';
+
+/* ---------- engines, presets and their texts ---------- */
+const CA_TOUR = SH.CA_TOUR;
+const CA_KIND = { 4: 'frozen', 50: 'blinks', 184: 'traffic', 109: 'loops', 73: 'loops', 105: 'additive', 150: 'additive', 90: 'Sierpinski', 60: 'Sierpinski', 126: 'nested', 18: 'nested', 22: 'nested', 54: 'complex', 110: 'complex', 45: 'chaotic', 30: 'chaotic' };
+// a point inside the main cardioid whose fixed point has multiplier r·e^(2πi·turns): the orbit spirals in like a ringing resonator
+const cardioid = (r, turns) => { const a = 2 * Math.PI * turns; return [r * Math.cos(a) / 2 - r * r * Math.cos(2 * a) / 4, r * Math.sin(a) / 2 - r * r * Math.sin(2 * a) / 4]; };
+const FORMANT_C = cardioid(0.965, 0.21);
+
+const ENG = {
+  byte: {
+    name: 'Bytebeat', tag: 'src', sl: 'src',
+    presets: [
+      { id: 'viznut', name: 'Viznut 2011', formula: 't*(((t>>a)|(t>>8))&(63&(t>>b)))', a: 12, b: 4, aR: [6, 16], bR: [1, 8], rate: 8000, tone: 9000, bits: 8, width: 0.25,
+        credit: 'viznut’s first one-liner, countercomplex blog, 2 Oct 2011. Original: t*(((t>>12)|(t>>8))&(63&(t>>4)))' },
+      { id: 'sierpinski', name: 'Sierpinski harmony', formula: 't*b&t>>a', a: 8, b: 1, aR: [4, 13], bR: [1, 9], rate: 8000, tone: 7000, bits: 8, width: 0.3,
+        credit: 't&t>>8 from viznut’s 2011 post; the name comes from the bytebeat community (Heikkilä 2011).' },
+      { id: 'fortytwo', name: 'The 42 melody', formula: 't*(a&t>>b)', a: 42, b: 10, aR: [0, 63], bR: [6, 13], rate: 8000, tone: 8000, bits: 8, width: 0.2,
+        credit: 't*(42&t>>10), found independently by at least three people (Heikkilä 2011).' },
+      { id: 'rrrola', name: 'Rrrola', formula: 't*(0xCA98>>(t>>a&14)&15)|t>>b', a: 9, b: 8, aR: [6, 12], bR: [4, 12], rate: 8000, tone: 10000, bits: 8, width: 0.15,
+        credit: 'by rrrola, collected in Heikkilä 2011. Original: t*(0xCA98>>(t>>9&14)&15)|t>>8' },
+      { id: 'twomel', name: 'Two melodies', formula: 't*a&t>>7|t*b&t>>10', a: 5, b: 3, aR: [1, 16], bR: [1, 16], rate: 8000, tone: 8000, bits: 8, width: 0.35,
+        credit: 'viznut, reply on the countercomplex post (2011): (t*5&t>>7)|(t*3&t>>10)' },
+    ],
+    sliders: [
+      { key: 'rate', label: 'Rate (t ticks per second)', log: [2000, 32000], fmt: v => Math.round(v) + ' Hz' },
+      { key: 'tone', label: 'Tone (low-pass)', log: [300, 20000], fmt: fmtHz },
+      { key: 'bits', label: 'Bits kept', min: 4, max: 12, step: 1, fmt: v => v + '-bit' },
+      { key: 'width', label: 'Stereo width', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+    ],
+    eq: s => 'f(t) = ' + s.formula + '\nsample = (f(t) AND ' + ((1 << s.bits) - 1) + ') → −1…1\nt = 0, 1, 2, … at ' + Math.round(s.rate) + ' per second',
+    what: 'A counter t ticks ' + '8,000 times a second and the formula turns every tick into one sample. Multiplying t makes a sawtooth pitch, shifting it right (t>>10) makes a slow staircase that becomes melody and rhythm, and AND / OR gate one pattern with another, so a single line plays a whole tune that repeats in powers of two.',
+    try: 'Drag across the pad: a and b are numbers inside the formula, so the melody re-composes itself. Then type your own, e.g. t*(a&t>>b)|t>>6.',
+  },
+  ca: {
+    name: 'Automaton', tag: 'mod', sl: 'mod',
+    presets: [
+      { id: 'sierpinski', name: 'Sierpinski choir', rule: 90, rate: 6, mode: 'spec', seed: 'one', f0: 65.41, bright: 0.55, mut: 0, dens: 0.5, glide: 0.8 },
+      { id: 'rule30', name: 'Rule 30 engine', rule: 30, rate: 22, mode: 'wave', seed: 'one', f0: 55, bright: 0.6, mut: 0, dens: 0.5, glide: 0.35 },
+      { id: 'gliders', name: '110 gliders', rule: 110, rate: 7, mode: 'rhythm', seed: 'random', f0: 98, bright: 0.45, mut: 0.06, dens: 0.5, glide: 0.5 },
+      { id: 'traffic', name: 'Traffic (rule 184)', rule: 184, rate: 9, mode: 'spec', seed: 'random', f0: 55, bright: 0.75, mut: 0.12, dens: 0.3, glide: 0.9 },
+      { id: 'loops', name: 'Polymeter loops', rule: 109, rate: 6, mode: 'rhythm', seed: 'random', f0: 130.81, bright: 0.5, mut: 0, dens: 0.5, glide: 0.5 },
+    ],
+    sliders: [
+      { key: 'f0', label: 'Pitch', log: [30, 440], fmt: v => fmtHz(v) + ' · ' + noteName(v) },
+      { key: 'bright', label: 'Brightness', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+      { key: 'mut', label: 'Mutation (random flips)', min: 0, max: 1, step: 0.01, fmt: v => v < 0.005 ? 'off' : (v * v * 8).toFixed(1) + '% / gen' },
+      { key: 'dens', label: 'Seed density', min: 0.05, max: 0.95, step: 0.01, fmt: v => Math.round(v * 100) + '% on' },
+      { key: 'glide', label: 'Glide between generations', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+    ],
+    eq: s => 'rule ' + s.rule + ' = ' + (s.rule >>> 0).toString(2).padStart(8, '0') + '₂\nnew cell = bit (4·left + 2·self + right)\n           of the rule number\n' +
+      (s.mode === 'spec' ? 'sound = Σₕ cells(h from centre) · h^−tilt\n        · sin(2π·h·f₀·t + φₕ)' :
+        s.mode === 'wave' ? 'one waveform cycle = the 64-cell row\n(smoothed to its first 32 harmonics)' :
+          'cells 29–36 = 8 mallets, minor pentatonic,\none step per generation'),
+    what: 'A ring of 64 cells, each on or off. Every generation each cell looks at itself and its two neighbours (8 possible patterns), and the rule number’s 8 binary digits say what it becomes. In Spectrum mode the distance from the centre cell is the harmonic number, so the picture you see is the timbre you hear; Wave reads the row as one waveform, Rhythm as eight mallets.',
+    try: 'Sweep the pad left to right: orderly rules freeze or blink, nested ones draw Sierpinski triangles, the chaotic ones on the right (45, 30) never settle. Push up for faster generations.',
+  },
+  orb: {
+    name: 'Orbit', tag: 'src', sl: 'src',
+    presets: [
+      { id: 'rabbit', name: 'Rabbit (period 3)', set: 'm', cr: -0.1180, ci: 0.7380, step: 660, reseed: 1.5, power: 2, angle: 0, zoom: 1 },
+      { id: 'seahorse', name: 'Seahorse valley', set: 'm', cr: -0.7450, ci: 0.1130, step: 4400, reseed: 0, power: 2, angle: 25, zoom: 6 },
+      { id: 'formant', name: 'Formant voice', set: 'm', cr: FORMANT_C[0], ci: FORMANT_C[1], step: 2100, reseed: 110, power: 2, angle: 0, zoom: 1 },
+      { id: 'gate', name: 'Escape gate (c ≈ ¼)', set: 'm', cr: 0.2512, ci: 0.00002, step: 9000, reseed: 0, power: 2, angle: 45, zoom: 64 },
+      { id: 'siegel', name: 'Siegel disk (Julia)', set: 'j', jr: -0.390541, ji: -0.586788, zr: -0.1187, zi: -0.2377, step: 1100, reseed: 0, power: 2, angle: 0, zoom: 1.6 },
+    ],
+    sliders: [
+      { key: 'step', label: 'Orbit speed (steps per second)', log: [30, 12000], fmt: v => fmtHz(v) },
+      { key: 'reseed', label: 'Restart rate', raw: [0, 1000], fromRaw: r => r <= 0 ? 0 : 0.25 * Math.pow(800, r / 1000), toRaw: v => v <= 0 ? 0 : Math.round(1000 * Math.log(v / 0.25) / Math.log(800)), fmt: v => v <= 0 ? 'off' : fmtHz(v) },
+      { key: 'zoom', label: 'Zoom (re-centres on the dot)', log: [1, 256], fmt: v => '×' + (v < 10 ? v.toFixed(1) : Math.round(v)) },
+      { key: 'power', label: 'Power p in zᵖ + c', min: 2, max: 5, step: 1, fmt: v => 'z' + ['', '', '²', '³', '⁴', '⁵'][v] + ' + c' },
+      { key: 'angle', label: 'Stereo angle', min: 0, max: 90, step: 1, fmt: v => v + '°' },
+    ],
+    eq: s => {
+      const pw = ['', '', '²', '³', '⁴', '⁵'][s.power];
+      return (s.set === 'm' ? 'z₀ = 0,  c = the pad point' : 'z₀ = the pad point\nc = ' + fmtC(s.jr, s.ji)) +
+        '\nzₙ₊₁ = zₙ' + pw + ' + c   (every 1/' + Math.round(s.step) + ' s)\nleft = Re(zₙ − z̄),  right = Im(zₙ − z̄)\nz̄ = running centre of the orbit';
+    },
+    what: 'Each step squares a complex number and adds c; the left speaker hears the real part, the right speaker the imaginary part. If the orbit falls into a repeating cycle of q points you hear a pitch of speed ÷ q; if it escapes to infinity it restarts, so outside the black set the pitch comes from how long the escape takes. Inside the big cardioid it spirals into one point, ringing like a struck bell, and strikes itself again once it has gone silent.',
+    try: 'Drag c along the edge of the black set: each bulb has its own cycle length, so crossing bulbs plays notes of the undertone series. Zoom in near the edge, where escapes take longest and the pitch drops.',
+  },
+};
+const ENGINE_IDS = ['byte', 'ca', 'orb'];
+
+// full state for one engine from a preset (used by the UI and by offline renders)
+function stateFromPreset(eid, pre) {
+  if (eid === 'byte') return { preset: pre.id, formula: pre.formula, a: pre.a, b: pre.b, aR: pre.aR.slice(), bR: pre.bR.slice(), rate: pre.rate, tone: pre.tone, bits: pre.bits, width: pre.width };
+  if (eid === 'ca') return { preset: pre.id, rule: pre.rule, tourX: (CA_TOUR.indexOf(pre.rule) + 0.5) / 16, rate: pre.rate, mode: pre.mode, seed: pre.seed, f0: pre.f0, bright: pre.bright, mut: pre.mut, dens: pre.dens, glide: pre.glide, seedNum: 20111002 };
+  const st = { preset: pre.id, set: pre.set, cr: -0.75, ci: 0.1, jr: -0.390541, ji: -0.586788, zr: 0, zi: 0, step: pre.step, reseed: pre.reseed, power: pre.power, angle: pre.angle,
+    view: { m: { re: -0.65, im: 0, zoom: 1 }, j: { re: 0, im: 0, zoom: 1 } } };
+  if (pre.set === 'm') { st.cr = pre.cr; st.ci = pre.ci; st.jr = pre.cr; st.ji = pre.ci; }
+  else { st.jr = pre.jr; st.ji = pre.ji; st.zr = pre.zr; st.zi = pre.zi; }
+  const v = st.view[pre.set];
+  v.zoom = pre.zoom || 1;
+  if (v.zoom > 1.01) { v.re = pre.set === 'm' ? st.cr : st.zr; v.im = pre.set === 'm' ? st.ci : st.zi; }
+  return st;
+}
+function paramsFor(eid, s) {
+  if (eid === 'byte') return { formula: s.formula, a: s.a, b: s.b, rate: s.rate, tone: s.tone, bits: s.bits, width: s.width };
+  if (eid === 'ca') return { rule: s.rule, rate: s.rate, mode: s.mode, seed: s.seed, f0: s.f0, bright: s.bright, mut: s.mut, dens: s.dens, glide: s.glide, seedNum: s.seedNum };
+  return { set: s.set, cr: s.cr, ci: s.ci, jr: s.jr, ji: s.ji, zr: s.zr, zi: s.zi, step: s.step, reseed: s.reseed, power: s.power, angle: s.angle };
+}
+
+/* ---------- state + storage ---------- */
+const S = { engine: 'byte', vol: DEFAULT_VOL, playing: false, byte: null, ca: null, orb: null };
+ENGINE_IDS.forEach(id => { S[id] = stateFromPreset(id, ENG[id].presets[0]); });
+try {
+  const j = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (j && typeof j === 'object') {
+    if (ENGINE_IDS.includes(j.engine)) S.engine = j.engine;
+    if (typeof j.vol === 'number' && isFinite(j.vol)) S.vol = clamp(j.vol, -40, 0);
+    ENGINE_IDS.forEach(id => {
+      const src = j[id], dst = S[id];
+      if (!src || typeof src !== 'object') return;
+      for (const k in dst) {
+        if (k === 'view' || k === 'aR' || k === 'bR') continue;
+        if (typeof src[k] === typeof dst[k] && (typeof src[k] !== 'number' || isFinite(src[k]))) dst[k] = src[k];
+      }
+      if (id === 'byte') {
+        ['aR', 'bR'].forEach(k => { if (Array.isArray(src[k]) && src[k].length === 2 && src[k].every(Number.isFinite) && src[k][1] > src[k][0]) dst[k] = src[k].slice(0, 2); });
+        if (!SH.compileFormula(dst.formula).fn) dst.formula = ENG.byte.presets[0].formula;
+        dst.bits = clamp(Math.round(dst.bits), 4, 12);
+      }
+      if (id === 'ca') { dst.rule = clamp(Math.round(dst.rule), 0, 255); if (!['spec', 'wave', 'rhythm'].includes(dst.mode)) dst.mode = 'spec'; if (!['one', 'random'].includes(dst.seed)) dst.seed = 'one'; }
+      if (id === 'orb') {
+        if (!['m', 'j'].includes(dst.set)) dst.set = 'm';
+        dst.power = clamp(Math.round(dst.power), 2, 5);
+        if (src.view && typeof src.view === 'object') ['m', 'j'].forEach(k => { const v = src.view[k]; if (v && [v.re, v.im, v.zoom].every(Number.isFinite)) dst.view[k] = { re: v.re, im: v.im, zoom: clamp(v.zoom, 1, 256) }; });
+      }
+    });
+  }
+} catch (e) {}
+let saveT = 0;
+function scheduleSave() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify({ engine: S.engine, vol: S.vol, byte: S.byte, ca: S.ca, orb: S.orb })); } catch (e) {} }, 400);
+}
+
+/* ---------- audio ---------- */
+let ctx = null, master = null, comp = null, anL = null, anR = null, node = null, modReady = null;
+const bufL = new Float32Array(2048), bufR = new Float32Array(2048);
+const dbGain = db => Math.pow(10, db / 20);
+// Safety chain after the worklet (which already has a DC blocker, a NaN guard and a tanh soft clip): master volume → limiter → fixed
+// −1.4 dB trim, so even at full volume the output stays under −1 dBFS (the limiter adds a little make-up gain of its own)
+function buildChain(c, volDb) {
+  const g = c.createGain(); g.gain.value = dbGain(volDb);
+  const cp = c.createDynamicsCompressor();
+  cp.threshold.value = -3; cp.knee.value = 2; cp.ratio.value = 20; cp.attack.value = 0.002; cp.release.value = 0.12;
+  const trim = c.createGain(); trim.gain.value = dbGain(-1.4);
+  g.connect(cp); cp.connect(trim);
+  return { gain: g, comp: cp, out: trim };
+}
+function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { $('status-txt').textContent = 'Web Audio is not available in this browser'; return null; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    const ch = buildChain(ctx, S.vol);
+    master = ch.gain; comp = ch.comp;
+    const sp = ctx.createChannelSplitter(2);
+    anL = ctx.createAnalyser(); anR = ctx.createAnalyser(); anL.fftSize = anR.fftSize = 2048;
+    ch.out.connect(ctx.destination); ch.out.connect(sp); sp.connect(anL, 0); sp.connect(anR, 1);
+    try { const sb = ctx.createBufferSource(); sb.buffer = ctx.createBuffer(1, 1, 22050); sb.connect(ctx.destination); sb.start(0); } catch (e) {}
+    ctx.onstatechange = updateStatus;
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+// Phones only let sound start inside a full tap or click, and iPhones mute web audio on silent
+// unless a media element is playing. Unlocking = resume the context inside the tap and start a silent looping <audio>.
+const sndBtn = $('snd');
+let unlockEl = null;
+function silentWavURL() {
+  const sr = 8000, n = sr / 2, b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function playBlip() {
+  const t = ctx.currentTime + 0.02, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = 660; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.01); g.gain.setTargetAtTime(0, t + 0.06, 0.07);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.6);
+}
+function unlockAudio(blip) {
+  if (!ensureAudio()) return;
+  try {
+    if (!unlockEl) { unlockEl = new Audio(); unlockEl.setAttribute('playsinline', ''); unlockEl.loop = true; unlockEl.src = silentWavURL(); }
+    const pr = unlockEl.play(); if (pr && pr.catch) pr.catch(() => {});
+  } catch (e) {}
+  let r = null; try { r = ctx.resume(); } catch (e) {}
+  Promise.resolve(r).then(() => { updateStatus(); if (blip && ctx.state === 'running' && !S.playing) playBlip(); }).catch(() => updateStatus());
+  updateStatus();
+}
+sndBtn.addEventListener('click', () => unlockAudio(true));
+['pointerup', 'touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, e => {
+  if (e.target === sndBtn || e.target.closest && e.target.closest('#play')) return;
+  if (!ctx || ctx.state !== 'running' || !unlockEl) unlockAudio(false);
+}, { passive: true }));
+
+async function ensureNode() {
+  if (node) return node;
+  if (!modReady) modReady = loadWorklet(ctx);
+  try { await modReady; } catch (e) { modReady = null; throw e; }
+  if (node) return node;
+  node = new AudioWorkletNode(ctx, 'chaos-formulas', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+    processorOptions: { engine: S.engine, params: paramsFor(S.engine, S[S.engine]), playing: false } });
+  node.port.onmessage = e => onWorkletMsg(e.data);
+  node.connect(master);
+  ENGINE_IDS.forEach(id => { if (id !== S.engine) node.port.postMessage({ type: 'params', engine: id, params: paramsFor(id, S[id]) }); });
+  return node;
+}
+const send = m => { if (node) node.port.postMessage(m); };
+const sendParams = (eid, p) => send({ type: 'params', engine: eid, params: p });
+async function setPlaying(on) {
+  if (!on) { S.playing = false; send({ type: 'play', on: false }); updatePlayUI(); return; }
+  unlockAudio(false);
+  if (!ctx) return;
+  S.playing = true; updatePlayUI();
+  try { await ensureNode(); } catch (e) { S.playing = false; updatePlayUI(); $('status-txt').textContent = 'Audio engine failed to start'; return; }
+  if (S.playing) send({ type: 'play', on: true });
+  updateStatus();
+}
+$('play').addEventListener('click', () => setPlaying(!S.playing));
+function updatePlayUI() {
+  $('play').setAttribute('aria-pressed', String(S.playing));
+  $('play-txt').textContent = S.playing ? 'Stop' : 'Play';
+  updateStatus();
+}
+let guardNote = -1e9;
+function updateStatus() {
+  const st = $('status'), tx = $('status-txt'), on = !!(ctx && ctx.state === 'running');
+  sndBtn.classList.toggle('need', !on); sndBtn.textContent = on ? 'Sound on' : 'Tap for sound';
+  if (!ctx) { st.classList.remove('live'); tx.textContent = 'Audio off · tap for sound'; return; }
+  st.classList.toggle('live', on && S.playing);
+  const extra = performance.now() - guardNote < 3000 ? ' · reset a runaway value' : '';
+  tx.textContent = on ? `${(ctx.sampleRate / 1000).toFixed(1)} kHz · ${S.playing ? 'playing ' + ENG[S.engine].name : 'ready'}${extra}` : `Audio ${ctx.state} · tap for sound`;
+}
+
+/* ---------- worklet messages ---------- */
+let btSync = { t: 0, at: 0 };
+const caRows = new Uint8Array(64 * 96);
+let caHead = 0, caGen = 0, caCount = 0;
+function pushCARow(cells) { caRows.set(cells, caHead * 64); caHead = (caHead + 1) % 96; caCount = Math.min(96, caCount + 1); dirtyVis = true; }
+function onWorkletMsg(m) {
+  if (!m) return;
+  if (m.type === 'bt') btSync = { t: m.t, at: performance.now() };
+  else if (m.type === 'gen') { if (S.engine === 'ca' && S.playing) { pushCARow(m.cells); caGen = m.gen; } }
+  else if (m.type === 'guard') { guardNote = performance.now(); updateStatus(); setTimeout(updateStatus, 3100); }
+}
+
+/* ---------- colours ---------- */
+let col = {};
+const hexRGB = h => { h = (h || '#000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  col = { screen: g('--screen'), ink: g('--screen-ink'), grid: g('--grid'), src: g('--src'), xf: g('--xf'), ren: g('--ren'), mod: g('--mod'), mono: g('--f-mono') || 'monospace' };
+  col.rgb = { screen: hexRGB(col.screen), src: hexRGB(col.src), xf: hexRGB(col.xf), mod: hexRGB(col.mod), ink: hexRGB(col.ink), ren: hexRGB(col.ren) };
+  mapKey = ''; rasForce = true; dirtyPad = true; dirtyVis = true;
+}
+function fitCanvas(cv) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true; }
+  return false;
+}
+
+/* ---------- XY pad ---------- */
+const padCv = $('pad'), visCv = $('vis');
+let dirtyPad = true, dirtyVis = true;
+function padXY() {
+  const e = S.engine, s = S[e];
+  if (e === 'byte') return [(s.a - s.aR[0]) / (s.aR[1] - s.aR[0]), (s.b - s.bR[0]) / (s.bR[1] - s.bR[0])];
+  if (e === 'ca') return [s.tourX, Math.log(s.rate / 0.5) / Math.log(120)];
+  const V = orbView(), pr = s.set === 'm' ? s.cr : s.zr, pi = s.set === 'm' ? s.ci : s.zi;
+  return [(pr - V.re) / V.spanRe + 0.5, (pi - V.im) / V.spanIm + 0.5];
+}
+function setPadXY(x, y) {
+  x = clamp(x, 0, 1); y = clamp(y, 0, 1);
+  const e = S.engine, s = S[e];
+  if (e === 'byte') {
+    const a = Math.round(s.aR[0] + x * (s.aR[1] - s.aR[0])), b = Math.round(s.bR[0] + y * (s.bR[1] - s.bR[0]));
+    if (a !== s.a || b !== s.b) { s.a = a; s.b = b; sendParams('byte', { a, b }); rasForce = true; }
+  } else if (e === 'ca') {
+    s.tourX = x; const rule = CA_TOUR[Math.min(15, Math.floor(x * 16))];
+    s.rate = 0.5 * Math.pow(120, y);
+    if (rule !== s.rule) { s.rule = rule; $('ca-rule').value = rule; caPreview(); }
+    sendParams('ca', { rule: s.rule, rate: s.rate });
+    updateEq();
+  } else {
+    const V = orbView(), re = V.re + (x - 0.5) * V.spanRe, im = V.im + (y - 0.5) * V.spanIm;
+    if (s.set === 'm') { s.cr = re; s.ci = im; sendParams('orb', { cr: re, ci: im }); }
+    else { s.zr = re; s.zi = im; sendParams('orb', { zr: re, zi: im }); }
+    orbAnalyze();
+  }
+  dirtyPad = true; dirtyVis = true; updatePadRead(); scheduleSave();
+}
+let padDrag = false;
+function padFromEvent(e) { const r = padCv.getBoundingClientRect(); setPadXY((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height); }
+padCv.addEventListener('pointerdown', e => { padDrag = true; try { padCv.setPointerCapture(e.pointerId); } catch (er) {} padFromEvent(e); e.preventDefault(); });
+padCv.addEventListener('pointermove', e => { if (padDrag) padFromEvent(e); });
+const endPad = () => { padDrag = false; };
+padCv.addEventListener('pointerup', endPad);
+padCv.addEventListener('pointercancel', endPad);
+padCv.addEventListener('keydown', e => {
+  const d = e.shiftKey ? 1 / 16 : 1 / 64, [x, y] = padXY();
+  const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
+  if (!mv) return;
+  e.preventDefault(); setPadXY(x + mv[0], y + mv[1]);
+});
+function updatePadRead() {
+  const e = S.engine, s = S[e], el = $('pad-read');
+  if (e === 'byte') el.textContent = `a = ${s.a}  (${s.aR[0]}–${s.aR[1]})  ·  b = ${s.b}  (${s.bR[0]}–${s.bR[1]})`;
+  else if (e === 'ca') el.textContent = `rule ${s.rule} · ${CA_KIND[s.rule] || 'typed rule'}  ·  ${s.rate.toFixed(s.rate < 10 ? 1 : 0)} generations/s`;
+  else el.textContent = (s.set === 'm' ? 'c = ' + fmtC(s.cr, s.ci) : 'z₀ = ' + fmtC(s.zr, s.zi) + '  (c = ' + fmtC(s.jr, s.ji, 3) + ')') + '  ·  ' + orbInfoText();
+  padCv.setAttribute('aria-label', 'XY pad. ' + el.textContent + '. Use arrow keys to move.');
+}
+function drawLabel(g, text, x, y, align, dpr, color) {
+  g.font = `${10.5 * dpr}px ${col.mono}`; g.textAlign = align; g.textBaseline = 'middle';
+  const w = g.measureText(text).width, ph = 4 * dpr, h = 16 * dpr;
+  const bx = align === 'right' ? x - w - ph : align === 'center' ? x - w / 2 - ph : x - ph;
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(bx, y - h / 2, w + ph * 2, h);
+  g.fillStyle = color || col.ink; g.fillText(text, x, y + 0.5 * dpr);
+}
+function drawPad() {
+  fitCanvas(padCv);
+  const g = padCv.getContext('2d'); if (!g) return;
+  const W = padCv.width, H = padCv.height, dpr = W / Math.max(1, padCv.clientWidth), e = S.engine, s = S[e];
+  g.fillStyle = col.screen; g.fillRect(0, 0, W, H);
+  g.lineWidth = 1;
+  if (e === 'byte') {
+    const na = s.aR[1] - s.aR[0], nb = s.bR[1] - s.bR[0], sa = na > 32 ? 8 : na > 16 ? 2 : 1;
+    g.strokeStyle = col.grid; g.beginPath();
+    for (let v = 0; v <= na; v += sa) { const x = Math.round(v / na * (W - 1)) + 0.5; g.moveTo(x, 0); g.lineTo(x, H); }
+    for (let v = 0; v <= nb; v++) { const y = Math.round((1 - v / nb) * (H - 1)) + 0.5; g.moveTo(0, y); g.lineTo(W, y); }
+    g.stroke();
+  } else if (e === 'ca') {
+    for (let i = 0; i < 16; i++) {
+      const x0 = Math.round(i / 16 * W), x1 = Math.round((i + 1) / 16 * W);
+      if (i % 2) { g.fillStyle = col.grid; g.fillRect(x0, 0, x1 - x0, H); }
+      if (CA_TOUR[i] === s.rule) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x0, 0, x1 - x0, H); }
+    }
+    g.font = `${9 * dpr}px ${col.mono}`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = col.ink;
+    const bw = W / 16 / dpr;
+    for (let i = 0; i < 16; i++) if (bw >= 17 || i % 2 === 0) g.fillText(String(CA_TOUR[i]), (i + 0.5) / 16 * W, H - 4 * dpr);
+    g.strokeStyle = col.grid; g.beginPath();
+    [1, 2, 4, 8, 16, 32].forEach(r => { const y = Math.round((1 - Math.log(r / 0.5) / Math.log(120)) * H) + 0.5; g.moveTo(0, y); g.lineTo(W, y); });
+    g.stroke();
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = col.ink;
+    [1, 4, 16].forEach(r => { const y = (1 - Math.log(r / 0.5) / Math.log(120)) * H; g.fillText(r + '/s', 5 * dpr, y - 7 * dpr); });
+    g.textAlign = 'left'; g.fillStyle = col.ink; g.globalAlpha = 0.8;
+    g.fillText('orderly', 5 * dpr, H - 22 * dpr); g.textAlign = 'right'; g.fillText('chaotic', W - 5 * dpr, H - 22 * dpr); g.globalAlpha = 1;
+  } else drawOrbPad(g, W, H, dpr);
+  // marker: crosshair + ring; the position stays where you let go
+  const [px, py] = padXY(), mx = clamp(px, 0, 1) * W, my = (1 - clamp(py, 0, 1)) * H;
+  g.strokeStyle = col.ren; g.globalAlpha = 0.45; g.beginPath(); g.moveTo(mx, 0); g.lineTo(mx, H); g.moveTo(0, my); g.lineTo(W, my); g.stroke(); g.globalAlpha = 1;
+  g.lineWidth = 2 * dpr; g.beginPath(); g.arc(mx, my, 11 * dpr, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = col.ren; g.beginPath(); g.arc(mx, my, 3 * dpr, 0, Math.PI * 2); g.fill();
+  // axis names and values
+  const xl = e === 'byte' ? `a = ${s.a} →` : e === 'ca' ? `rule ${s.rule} →` : (s.set === 'm' ? 'Re c ' : 'Re z₀ ') + minus((s.set === 'm' ? s.cr : s.zr).toFixed(3)) + ' →';
+  const yl = e === 'byte' ? `↑ b = ${s.b}` : e === 'ca' ? `↑ ${s.rate.toFixed(s.rate < 10 ? 1 : 0)} gen/s` : '↑ ' + (s.set === 'm' ? 'Im c ' : 'Im z₀ ') + minus((s.set === 'm' ? s.ci : s.zi).toFixed(3));
+  drawLabel(g, yl, 6 * dpr, 12 * dpr, 'left', dpr);
+  drawLabel(g, xl, W - 6 * dpr, (e === 'ca' ? 12 : H / dpr - 12) * dpr, 'right', dpr);
+}
+
+/* ---------- orbit engine helpers (map under the pad, local analysis) ---------- */
+const mapCv = document.createElement('canvas');
+let mapKey = '', mapTimer = 0, orbInfo = { kind: 'none', pts: [] };
+function orbView() {
+  const s = S.orb, v = s.view[s.set], cw = padCv.clientWidth || 360, ch = padCv.clientHeight || 320;
+  const spanRe = (s.set === 'm' ? 3.0 : 3.4) / v.zoom;
+  return { re: v.re, im: v.im, spanRe, spanIm: spanRe * ch / cw };
+}
+function zpow(zr, zi, p) { let pr = zr, pi = zi; for (let k = 1; k < p; k++) { const t = pr * zr - pi * zi; pi = pr * zi + pi * zr; pr = t; } return [pr, pi]; }
+function renderMap() {
+  const s = S.orb, cw = padCv.clientWidth, ch = padCv.clientHeight;
+  if (!cw || !ch) return;
+  const V = orbView(), w = Math.min(440, Math.round(cw * 0.8)), h = Math.max(1, Math.round(w * ch / cw));
+  const key = [s.set, s.power, s.set === 'j' ? s.jr + ',' + s.ji : '', V.re, V.im, V.spanRe, w, h, col.screen, col.src].join('|');
+  if (key === mapKey) return;
+  mapKey = key;
+  mapCv.width = w; mapCv.height = h;
+  const g = mapCv.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+  const zoom = s.view[s.set].zoom, maxIt = Math.min(500, Math.round((s.set === 'm' ? 90 : 70) + 45 * Math.log2(zoom)));
+  const p = s.power, bg = col.rgb.screen, hi = col.rgb.src, inside = bg.map(v => v * 0.45), lnp = Math.log(p);
+  for (let py = 0; py < h; py++) {
+    const im = V.im + (0.5 - (py + 0.5) / h) * V.spanIm;
+    for (let px = 0; px < w; px++) {
+      const re = V.re + ((px + 0.5) / w - 0.5) * V.spanRe;
+      let zr, zi, cr, ci;
+      if (s.set === 'm') { zr = 0; zi = 0; cr = re; ci = im; } else { zr = re; zi = im; cr = s.jr; ci = s.ji; }
+      let n = 0, m2 = 0, inSet = false;
+      if (s.set === 'm' && p === 2) {   // skip the main cardioid and the period-2 bulb
+        const q = (re - 0.25) * (re - 0.25) + im * im;
+        if (q * (q + (re - 0.25)) <= 0.25 * im * im || (re + 1) * (re + 1) + im * im <= 0.0625) inSet = true;
+      }
+      if (!inSet) {
+        for (; n < maxIt; n++) {
+          let pr = zr, pi = zi;
+          for (let k = 1; k < p; k++) { const t = pr * zr - pi * zi; pi = pr * zi + pi * zr; pr = t; }
+          zr = pr + cr; zi = pi + ci; m2 = zr * zr + zi * zi;
+          if (m2 > 256) break;
+        }
+        inSet = n >= maxIt;
+      }
+      const o = (py * w + px) * 4;
+      if (inSet) { d[o] = inside[0]; d[o + 1] = inside[1]; d[o + 2] = inside[2]; }
+      else {
+        const nu = n + 1 - Math.log(Math.log(Math.sqrt(m2))) / lnp;   // smooth escape time
+        const t = Math.pow(clamp(nu / Math.min(maxIt, 120), 0, 1), 0.45);
+        d[o] = bg[0] + (hi[0] - bg[0]) * t; d[o + 1] = bg[1] + (hi[1] - bg[1]) * t; d[o + 2] = bg[2] + (hi[2] - bg[2]) * t;
+      }
+      d[o + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+function scheduleMap() { clearTimeout(mapTimer); mapTimer = setTimeout(() => { renderMap(); dirtyPad = true; }, 90); }
+// classify the orbit the same way the worklet runs it: escape count, cycle length, or a fixed point and its multiplier
+function orbAnalyze() {
+  const s = S.orb, p = s.power, j = s.set === 'j';
+  const cr = j ? s.jr : s.cr, ci = j ? s.ji : s.ci, z0r = j ? s.zr : 0, z0i = j ? s.zi : 0;
+  let zr = z0r, zi = z0i;
+  const pts = [], hist = [];
+  let info = null;
+  for (let n = 1; n <= 4000; n++) {
+    const q = zpow(zr, zi, p); zr = q[0] + cr; zi = q[1] + ci;
+    if (!(zr * zr + zi * zi <= 1000)) { info = { kind: 'escape', n }; break; }
+    if (n <= 96) pts.push(zr, zi);
+    if (n > 3800) hist.push(zr, zi);
+  }
+  if (!info) {
+    const L = hist.length / 2, tol = 1e-7;
+    const at = i => [hist[2 * i], hist[2 * i + 1]];
+    for (let q = 1; q <= 64 && !info; q++) {
+      let ok = true;
+      for (let k = 0; k < 3 && ok; k++) { const a = at(L - 1 - k), b = at(L - 1 - k - q); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > tol * (1 + Math.hypot(a[0], a[1]))) ok = false; }
+      if (ok) {
+        if (q === 1) { const z = at(L - 1), dz = zpow(z[0], z[1], p - 1), lr = p * dz[0], li = p * dz[1]; info = { kind: 'fixed', mag: Math.hypot(lr, li), turns: Math.abs(Math.atan2(li, lr)) / (2 * Math.PI) }; }
+        else info = { kind: 'cycle', q };
+      }
+    }
+    if (!info) info = { kind: 'chaos' };
+  }
+  info.pts = pts;
+  orbInfo = info;
+}
+function orbInfoText() {
+  const s = S.orb, i = orbInfo, st = s.step;
+  if (i.kind === 'escape') return s.reseed > 0 && st / s.reseed < i.n ? `restarts every ${fmtHz(s.reseed)} before it can escape (needs ${i.n} steps)` : `escapes after ${i.n} step${i.n > 1 ? 's' : ''} → restarts → ${fmtHz(st / i.n)} buzz`;
+  if (i.kind === 'cycle') return `cycle of ${i.q} points → ${fmtHz(st / i.q)} tone`;
+  if (i.kind === 'fixed') {
+    if (i.mag < 0.05) return 'snaps straight to one point → a click each time it restarts';
+    const ring = 1000 / (-Math.log(Math.max(1e-9, i.mag)) * st);
+    return `spirals into one point: rings at ${fmtHz(i.turns * st)} for ~${ring < 10 ? ring.toFixed(1) : Math.round(ring)} ms, then ` + (s.reseed > 0 ? `restarts at ${fmtHz(s.reseed)}` : 'strikes itself again');
+  }
+  if (i.kind === 'chaos') return 'never repeats (chaotic or quasi-periodic) → noisy, shifting tone';
+  return '';
+}
+function drawOrbPad(g, W, H, dpr) {
+  if (!mapKey || mapCv.width < 2) renderMap();   // otherwise scheduleMap() re-renders shortly after a change
+  g.imageSmoothingEnabled = true;
+  if (mapCv.width > 1) g.drawImage(mapCv, 0, 0, W, H);
+  const V = orbView(), pts = orbInfo.pts || [];
+  const X = re => ((re - V.re) / V.spanRe + 0.5) * W, Y = im => (0.5 - (im - V.im) / V.spanIm) * H;
+  g.strokeStyle = col.xf; g.fillStyle = col.xf; g.lineWidth = 1 * dpr; g.globalAlpha = 0.75; g.beginPath();
+  const s = S.orb, z0r = s.set === 'j' ? s.zr : 0, z0i = s.set === 'j' ? s.zi : 0;
+  g.moveTo(X(z0r), Y(z0i));
+  for (let i = 0; i < pts.length; i += 2) g.lineTo(X(pts[i]), Y(pts[i + 1]));
+  g.stroke();
+  for (let i = 0; i < pts.length; i += 2) { g.beginPath(); g.arc(X(pts[i]), Y(pts[i + 1]), 1.8 * dpr, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1;
+}
+
+/* ---------- visuals ---------- */
+// bytebeat: every row is 256 consecutive samples, newest at the bottom, so the bit patterns of the formula show up as pictures
+const RAS_W = 256, RAS_H = 128, rasCv = document.createElement('canvas');
+rasCv.width = RAS_W; rasCv.height = RAS_H;
+const rasVals = new Uint8Array(RAS_W * RAS_H);
+let rasLast = -1e9, rasForce = true, rasKey = '', byteFn = null, rasLUT = null;
+function byteCompile() { const r = SH.compileFormula(S.byte.formula); byteFn = r.fn || byteFn; return r; }
+function rasRow(r) {
+  const s = S.byte, fn = byteFn, base = (((r % RAS_H) + RAS_H) % RAS_H) * RAS_W, mask = (1 << s.bits) - 1;
+  for (let x = 0; x < RAS_W; x++) {
+    let v = 0;
+    if (r >= 0 && fn) { try { v = fn(r * RAS_W + x, s.a, s.b); } catch (e) { v = 0; } }
+    rasVals[base + x] = r < 0 ? 0 : ((v & mask) * 255 / mask) | 0;
+  }
+}
+function curT() { return S.playing && node ? btSync.t + (performance.now() - btSync.at) / 1000 * S.byte.rate : 0; }
+function drawByteVis(g, W, H, dpr) {
+  const s = S.byte, key = [s.formula, s.a, s.b, s.bits].join('|');
+  if (key !== rasKey) { rasKey = key; rasForce = true; }
+  const target = S.playing ? Math.floor(curT() / RAS_W) : RAS_H - 1;
+  if (rasForce) { rasLast = target - RAS_H; rasForce = false; }
+  let from = Math.max(rasLast + 1, target - RAS_H + 1);
+  if (target - from > RAS_H) from = target - RAS_H + 1;
+  for (let r = from; r <= target; r++) rasRow(r);
+  rasLast = Math.max(rasLast, target);
+  if (!rasLUT) { rasLUT = new Uint8Array(256 * 3); const a = col.rgb.screen, b = col.rgb.src, c2 = col.rgb.ink; for (let v = 0; v < 256; v++) { const t = v / 255; for (let k = 0; k < 3; k++) rasLUT[v * 3 + k] = t < 0.7 ? a[k] + (b[k] - a[k]) * (t / 0.7) : b[k] + (c2[k] - b[k]) * ((t - 0.7) / 0.3); } }
+  const rg = rasCv.getContext('2d'), img = rg.createImageData(RAS_W, RAS_H), d = img.data;
+  for (let y = 0; y < RAS_H; y++) {
+    const r = target - (RAS_H - 1) + y, base = (((r % RAS_H) + RAS_H) % RAS_H) * RAS_W;
+    for (let x = 0; x < RAS_W; x++) { const v = rasVals[base + x], o = (y * RAS_W + x) * 4; d[o] = rasLUT[v * 3]; d[o + 1] = rasLUT[v * 3 + 1]; d[o + 2] = rasLUT[v * 3 + 2]; d[o + 3] = 255; }
+  }
+  rg.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(rasCv, 0, 0, W, H);
+  drawLabel(g, 't mod 256 →', W - 6 * dpr, H - 12 * dpr, 'right', dpr);
+  drawLabel(g, '↓ time (one row = 256 samples)', 6 * dpr, 12 * dpr, 'left', dpr);
+  const t = Math.max(0, Math.floor(curT()));
+  $('vis-read').textContent = `t = ${t.toLocaleString('en-US')}  ·  rows ${Math.max(0, target - RAS_H + 1)}–${target}  ·  ${Math.round(s.rate)} samples/s`;
+}
+// automaton: space-time grid, one row per generation, newest at the bottom
+const caCv = document.createElement('canvas');
+caCv.width = 64; caCv.height = 96;
+function caPreview() {
+  // before Play (or after a preset change while stopped) simulate the rule here so the grid shows what it will do
+  if (S.playing && node) return;
+  const s = S.ca, rng = SH.mulberry32(s.seedNum || 20111002);
+  let c = new Uint8Array(64), nx = new Uint8Array(64);
+  const seed = () => { c.fill(0); if (s.seed === 'random') { for (let i = 0; i < 64; i++) c[i] = rng() < s.dens ? 1 : 0; } else c[32] = 1; };
+  seed(); caHead = 0; caCount = 0; caGen = 0;
+  let uni = 0;
+  for (let gN = 0; gN < 96; gN++) {
+    pushCARow(c);
+    for (let i = 0; i < 64; i++) nx[i] = (s.rule >> ((c[(i + 63) & 63] << 2) | (c[i] << 1) | c[(i + 1) & 63])) & 1;
+    const p = s.mut * s.mut * 0.08;
+    if (p > 0) for (let i = 0; i < 64; i++) if (rng() < p) nx[i] ^= 1;
+    [c, nx] = [nx, c];
+    let sum = 0; for (let i = 0; i < 64; i++) sum += c[i];
+    if (sum === 0 || sum === 64) { if (++uni >= 4) { seed(); uni = 0; } } else uni = 0;
+  }
+  dirtyVis = true;
+}
+function drawCAVis(g, W, H, dpr) {
+  const s = S.ca, cg = caCv.getContext('2d'), img = cg.createImageData(64, 96), d = img.data;
+  const on = s.mode === 'spec' ? col.rgb.src : s.mode === 'wave' ? col.rgb.xf : col.rgb.mod, bg = col.rgb.screen;
+  for (let y = 0; y < 96; y++) {
+    const have = y >= 96 - caCount, row = (caHead - 96 + y + 192) % 96;
+    for (let x = 0; x < 64; x++) {
+      const v = have ? caRows[row * 64 + x] : 0, o = (y * 64 + x) * 4, cc = v ? on : bg;
+      d[o] = cc[0]; d[o + 1] = cc[1]; d[o + 2] = cc[2]; d[o + 3] = 255;
+    }
+  }
+  cg.putImageData(img, 0, 0);
+  g.fillStyle = col.screen; g.fillRect(0, 0, W, H);
+  // show only as many recent generations as keep cells roughly 1.6:1, so triangles look like triangles
+  const rows = clamp(Math.round(H / (W / 64) * 1.6), 32, 96);
+  g.imageSmoothingEnabled = false; g.drawImage(caCv, 0, 96 - rows, 64, rows, 0, 0, W, H);
+  g.lineWidth = 1 * dpr;
+  if (s.mode === 'rhythm') { g.strokeStyle = col.ink; g.strokeRect(28 / 64 * W + 0.5, 0.5, 8 / 64 * W, H - 1); }
+  if (s.mode === 'spec') { g.strokeStyle = col.ink; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(32.5 / 64 * W, 0); g.lineTo(32.5 / 64 * W, H); g.stroke(); g.globalAlpha = 1; }
+  const lab = s.mode === 'spec' ? 'harmonic 33 ← 1 (centre) → 33' : s.mode === 'wave' ? 'one waveform cycle →' : 'boxed cells = 8 mallets';
+  drawLabel(g, lab, W / 2, H - 12 * dpr, 'center', dpr);
+  drawLabel(g, '↓ generations', 6 * dpr, 12 * dpr, 'left', dpr);
+  let cnt = 0; const last = (caHead + 95) % 96; for (let x = 0; x < 64; x++) cnt += caRows[last * 64 + x];
+  $('vis-read').textContent = `rule ${s.rule} · ${CA_KIND[s.rule] || 'typed rule'}  ·  ${S.playing ? 'generation ' + caGen : 'preview'}  ·  ${cnt}/64 cells on`;
+}
+// orbit: the stereo output drawn as left (x) against right (y); this IS the orbit, minus its running centre
+function drawOrbVis(g, W, H, dpr) {
+  g.fillStyle = col.screen; g.fillRect(0, 0, W, H);
+  g.strokeStyle = col.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(W / 2 + 0.5, 0); g.lineTo(W / 2 + 0.5, H); g.moveTo(0, H / 2 + 0.5); g.lineTo(W, H / 2 + 0.5); g.stroke();
+  let xs = [], ys = [], live = false;
+  if (S.playing && anL && ctx && ctx.state === 'running') {
+    anL.getFloatTimeDomainData(bufL); anR.getFloatTimeDomainData(bufR);
+    let pk = 0; for (let i = 0; i < bufL.length; i++) pk = Math.max(pk, Math.abs(bufL[i]), Math.abs(bufR[i]));
+    if (pk > 1e-4) { live = true; const sc = 0.45 / pk; for (let i = 0; i < bufL.length; i += 2) { xs.push(bufL[i] * sc); ys.push(bufR[i] * sc); } }
+  }
+  if (!live) {
+    const pts = orbInfo.pts || []; let mr = 0, mi = 0, n = pts.length / 2;
+    for (let i = 0; i < pts.length; i += 2) { mr += pts[i]; mi += pts[i + 1]; }
+    mr /= Math.max(1, n); mi /= Math.max(1, n);
+    let pk = 1e-9; for (let i = 0; i < pts.length; i += 2) pk = Math.max(pk, Math.abs(pts[i] - mr), Math.abs(pts[i + 1] - mi));
+    for (let i = 0; i < pts.length; i += 2) { xs.push((pts[i] - mr) / pk * 0.45); ys.push((pts[i + 1] - mi) / pk * 0.45); }
+  }
+  const R = Math.min(W, H);
+  g.strokeStyle = live ? col.ren : col.xf; g.lineWidth = 1.3 * dpr; g.globalAlpha = live ? 0.85 : 0.7; g.beginPath();
+  for (let i = 0; i < xs.length; i++) { const x = W / 2 + xs[i] * R, y = H / 2 - ys[i] * R; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+  g.stroke(); g.globalAlpha = 1;
+  drawLabel(g, live ? 'live: left → / right ↑' : 'orbit preview (press Play)', 6 * dpr, 12 * dpr, 'left', dpr);
+  $('vis-read').textContent = orbInfoText();
+}
+let frameN = 0;
+function frame() {
+  frameN++;
+  const slow = reducedMQ.matches ? 8 : 1;
+  if (dirtyPad) { dirtyPad = false; drawPad(); }
+  const animate = S.playing && (S.engine === 'byte' || S.engine === 'orb');
+  if ((dirtyVis || animate) && frameN % slow === 0) {
+    dirtyVis = false;
+    fitCanvas(visCv);
+    const g = visCv.getContext('2d');
+    if (g) {
+      const W = visCv.width, H = visCv.height, dpr = W / Math.max(1, visCv.clientWidth);
+      if (S.engine === 'byte') drawByteVis(g, W, H, dpr); else if (S.engine === 'ca') drawCAVis(g, W, H, dpr); else drawOrbVis(g, W, H, dpr);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const sliderEls = {};
+function buildSlider(host, sid, key, c, getS, onChange) {
+  const id = 'sl-' + sid, wrap = document.createElement('div');
+  wrap.className = 'sl';
+  wrap.innerHTML = `<label for="${id}">${c.label}</label><output id="${id}-out" for="${id}"></output><input type="range" id="${id}">`;
+  const inp = wrap.querySelector('input'), out = wrap.querySelector('output');
+  if (c.log) { inp.min = 0; inp.max = 1000; inp.step = 1; }
+  else if (c.raw) { inp.min = c.raw[0]; inp.max = c.raw[1]; inp.step = 1; }
+  else { inp.min = c.min; inp.max = c.max; inp.step = c.step; }
+  const toRaw = v => c.log ? Math.round(1000 * Math.log(v / c.log[0]) / Math.log(c.log[1] / c.log[0])) : c.toRaw ? c.toRaw(v) : v;
+  const fromRaw = r => c.log ? c.log[0] * Math.pow(c.log[1] / c.log[0], r / 1000) : c.fromRaw ? c.fromRaw(+r) : +r;
+  const sync = () => { const v = getS()[key]; inp.value = toRaw(v); out.textContent = c.fmt(v); };
+  sync();
+  inp.addEventListener('input', () => { const v = fromRaw(+inp.value); getS()[key] = v; out.textContent = c.fmt(v); onChange(key, v); });
+  sliderEls[sid] = { sync, wrap };
+  host.appendChild(wrap);
+}
+buildSlider($('vol-wrap'), 'vol', 'vol', { label: 'Volume', min: -40, max: 0, step: 1, fmt: v => minus(Math.round(v)) + ' dB' }, () => S, (k, v) => {
+  if (master && ctx) master.gain.setTargetAtTime(dbGain(v), ctx.currentTime, 0.03);
+  scheduleSave();
+});
+function buildEngineSliders() {
+  const host = $('sliders'); host.innerHTML = '';
+  const e = S.engine;
+  host.className = 'sliders ' + ENG[e].sl;
+  ENG[e].sliders.forEach(c => buildSlider(host, e + '-' + c.key, c.key, c, () => S[e], (k, v) => onSlider(e, k, v)));
+}
+function onSlider(e, key, v) {
+  const s = S[e];
+  if (e === 'byte') { if (key === 'bits') { s.bits = Math.round(v); rasForce = true; } sendParams('byte', { [key]: s[key] }); updateEq(); }
+  else if (e === 'ca') { sendParams('ca', { [key]: v }); if (key === 'mut' || key === 'dens') caPreview(); }
+  else {
+    if (key === 'power') { s.power = Math.round(v); sendParams('orb', { power: s.power }); orbAnalyze(); mapKey = ''; scheduleMap(); updateEq(); }
+    else if (key === 'zoom') {
+      const vw = s.view[s.set];
+      vw.zoom = v;
+      if (v <= 1.01) { vw.re = s.set === 'm' ? -0.65 : 0; vw.im = 0; }
+      else { vw.re = s.set === 'm' ? s.cr : s.zr; vw.im = s.set === 'm' ? s.ci : s.zi; }
+      scheduleMap();
+    }
+    else { sendParams('orb', { [key]: v }); if (key === 'step') updateEq(); }
+    updatePadRead();
+  }
+  dirtyPad = true; dirtyVis = true; scheduleSave();
+}
+// zoom lives in the view, not as a flat key: expose it to the slider builder through a getter
+Object.defineProperty(S.orb, 'zoom', { get() { return this.view[this.set].zoom; }, set(v) { this.view[this.set].zoom = v; }, enumerable: false, configurable: true });
+
+function updateEq() { const e = S.engine; $('eq').textContent = ENG[e].eq(S[e]); }
+function updateEngineUI() {
+  const e = S.engine, E = ENG[e];
+  $('eng-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eng === e)));
+  const tag = $('t-info'); tag.textContent = E.name; tag.className = 'tag ' + E.tag;
+  $('what').textContent = E.what;
+  $('try').innerHTML = '<b>Try:</b> ' + E.try.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  ['byte', 'ca', 'orb'].forEach(id => { $('ctl-' + id).hidden = id !== e; });
+  $('eng-hint').textContent = { byte: 'one line of code', ca: '1-D cellular automaton', orb: 'z → z² + c' }[e];
+  $('vis-hint').textContent = { byte: 'bit pattern of f(t)', ca: 'space-time grid', orb: 'stereo orbit' }[e];
+  $('pad-hint').textContent = { byte: 'x = a · y = b', ca: 'x = rule · y = speed', orb: S.orb.set === 'm' ? 'x, y = c' : 'x, y = z₀' }[e];
+  buildPresetChips(); buildEngineSliders(); updateEq(); updateCtl(); updatePadRead();
+  dirtyPad = true; dirtyVis = true;
+}
+function buildPresetChips() {
+  const host = $('presets'), e = S.engine;
+  host.innerHTML = '';
+  ENG[e].presets.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = p.name; b.dataset.id = p.id;
+    b.setAttribute('aria-pressed', String(S[e].preset === p.id));
+    b.addEventListener('click', () => applyPreset(e, p.id));
+    host.appendChild(b);
+  });
+}
+function markPreset() { $('presets').querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(S[S.engine].preset === b.dataset.id))); }
+function updateCtl() {
+  const e = S.engine;
+  if (e === 'byte') {
+    const fa = $('formula');
+    if (document.activeElement !== fa) fa.value = S.byte.formula;
+    const r = SH.compileFormula(fa.value);
+    showFormulaMsg(r);
+    const pre = ENG.byte.presets.find(p => p.id === S.byte.preset);
+    $('credit').textContent = pre && pre.formula === S.byte.formula ? 'Credit: ' + pre.credit : pre ? 'Edited from “' + pre.name + '” (' + pre.credit.split('.')[0] + ').' : 'Your own formula.';
+  } else if (e === 'ca') {
+    $('ca-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.ca.mode)));
+    $('ca-seed').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.ca.seed)));
+    $('ca-rule').value = S.ca.rule;
+  } else {
+    $('orb-set').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.orb.set)));
+  }
+}
+function applyPreset(e, id) {
+  const pre = ENG[e].presets.find(p => p.id === id); if (!pre) return;
+  S[e] = stateFromPreset(e, pre);
+  if (e === 'orb') Object.defineProperty(S.orb, 'zoom', { get() { return this.view[this.set].zoom; }, set(v) { this.view[this.set].zoom = v; }, enumerable: false, configurable: true });
+  sendParams(e, paramsFor(e, S[e]));
+  send({ type: 'reseed', engine: e });
+  afterStateChange(e);
+}
+function afterStateChange(e) {
+  if (e === 'byte') { byteCompile(); rasForce = true; }
+  if (e === 'ca') { caPreview(); }
+  if (e === 'orb') { orbAnalyze(); mapKey = ''; scheduleMap(); }
+  if (e === S.engine) { markPreset(); ENG[e].sliders.forEach(c => sliderEls[e + '-' + c.key] && sliderEls[e + '-' + c.key].sync()); updateEq(); updateCtl(); updatePadRead(); $('pad-hint').textContent = e === 'orb' ? (S.orb.set === 'm' ? 'x, y = c' : 'x, y = z₀') : $('pad-hint').textContent; }
+  dirtyPad = true; dirtyVis = true; scheduleSave();
+}
+function switchEngine(id) {
+  if (!ENG[id] || id === S.engine) return;
+  S.engine = id;
+  send({ type: 'engine', id, params: paramsFor(id, S[id]) });
+  if (id === 'ca') caPreview();
+  if (id === 'orb') { orbAnalyze(); scheduleMap(); }
+  if (id === 'byte') { byteCompile(); rasForce = true; }
+  updateEngineUI(); updateStatus(); scheduleSave();
+}
+$('eng-seg').querySelectorAll('button').forEach(b => b.addEventListener('click', () => switchEngine(b.dataset.eng)));
+
+// bytebeat formula editor: check on every edit; a bad formula shows an error and the last good one keeps playing
+let fTimer = 0;
+function showFormulaMsg(r) {
+  const m = $('f-msg'), fa = $('formula');
+  if (r.fn) { m.textContent = '✓ compiled · ' + (/\b[ab]\b/.test(r.body) ? 'the pad moves a and b' : 'no a or b in this formula, so the pad does nothing'); m.classList.remove('err'); fa.classList.remove('bad'); fa.removeAttribute('aria-invalid'); }
+  else { m.textContent = '✗ ' + r.err + ' The last good formula keeps playing.'; m.classList.add('err'); fa.classList.add('bad'); fa.setAttribute('aria-invalid', 'true'); }
+}
+$('formula').addEventListener('input', () => {
+  clearTimeout(fTimer);
+  fTimer = setTimeout(() => {
+    const src = $('formula').value.replace(/\s+/g, ' ').trim(), r = SH.compileFormula(src);
+    showFormulaMsg(r);
+    if (r.fn) { S.byte.formula = src; byteFn = r.fn; rasForce = true; sendParams('byte', { formula: src }); updateEq(); const pre = ENG.byte.presets.find(p => p.id === S.byte.preset); $('credit').textContent = pre && pre.formula === src ? 'Credit: ' + pre.credit : pre ? 'Edited from “' + pre.name + '”.' : 'Your own formula.'; scheduleSave(); dirtyVis = true; }
+  }, 220);
+});
+$('f-restart').addEventListener('click', () => { send({ type: 'reseed', engine: 'byte' }); btSync = { t: 0, at: performance.now() }; rasForce = true; });
+
+$('ca-mode').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.ca.mode = b.dataset.v; sendParams('ca', { mode: S.ca.mode }); updateCtl(); updateEq(); dirtyVis = true; scheduleSave(); }));
+$('ca-seed').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.ca.seed = b.dataset.v; sendParams('ca', { seed: S.ca.seed }); send({ type: 'reseed', engine: 'ca' }); updateCtl(); caPreview(); scheduleSave(); }));
+$('ca-reseed').addEventListener('click', () => { S.ca.seedNum = (S.ca.seedNum * 1103515245 + 12345) >>> 0 || 1; sendParams('ca', { seedNum: S.ca.seedNum }); send({ type: 'reseed', engine: 'ca' }); caPreview(); scheduleSave(); });
+$('ca-rule').addEventListener('change', () => {
+  const v = Math.round(+$('ca-rule').value);
+  if (!Number.isFinite(v)) { $('ca-rule').value = S.ca.rule; return; }
+  S.ca.rule = clamp(v, 0, 255); $('ca-rule').value = S.ca.rule;
+  sendParams('ca', { rule: S.ca.rule }); caPreview(); updateEq(); updatePadRead(); dirtyPad = true; scheduleSave();
+});
+$('orb-set').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+  const s = S.orb, v = b.dataset.v;
+  if (v === s.set) return;
+  if (v === 'j') { s.jr = s.cr; s.ji = s.ci; s.zr = 0; s.zi = 0; s.view.j = { re: 0, im: 0, zoom: 1 }; }   // freeze c where it is; the pad now picks z₀
+  s.set = v;
+  sendParams('orb', paramsFor('orb', s));
+  orbAnalyze(); mapKey = ''; scheduleMap(); updateCtl(); updateEq(); updatePadRead();
+  if (sliderEls['orb-zoom']) sliderEls['orb-zoom'].sync();
+  $('pad-hint').textContent = v === 'm' ? 'x, y = c' : 'x, y = z₀';
+  dirtyPad = true; dirtyVis = true; scheduleSave();
+}));
+$('orb-restart').addEventListener('click', () => send({ type: 'reseed', engine: 'orb' }));
+
+/* ---------- randomize (inside safe ranges) ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a), pick = arr => arr[Math.floor(Math.random() * arr.length)], ri = (a, b) => Math.floor(rnd(a, b + 1));
+function randomize() {
+  const e = S.engine, s = S[e];
+  if (e === 'byte') {
+    // a small grammar of classic bytebeat moves: sawtooth × gated melody, OR-ed with a slow staircase
+    const parts = ['t*(a&t>>b)', 't*a&t>>b', '(t>>b|t>>' + ri(6, 12) + ')*t', 't*(t>>b|t>>' + ri(8, 13) + ')&' + pick([31, 63, 127]), 't*(' + pick(['0xCA98', '0x9876', '0x5A3C', '0xB7E1']) + '>>(t>>b&14)&15)', '(t&t>>' + ri(6, 10) + ')*' + ri(1, 4), 't*' + ri(2, 9) + '&t>>' + ri(6, 11)];
+    let f = pick(parts);
+    if (Math.random() < 0.7) f += pick(['|', '^', '&', '+']) + pick(['t>>a', 't*' + ri(2, 7) + '&t>>a', '(t>>' + ri(5, 9) + ')*(a&t>>b)', 't>>b']);
+    if (!SH.compileFormula(f).fn) f = 't*(a&t>>b)';
+    const aR = [0, 63], bR = [4, 14];
+    S.byte = Object.assign(s, { preset: 'random', formula: f, aR, bR, a: ri(1, 63), b: ri(5, 12), rate: pick([6000, 8000, 8000, 11025, 16000]), tone: rnd(3000, 12000), bits: pick([8, 8, 8, 6, 10]), width: rnd(0, 0.5) });
+  } else if (e === 'ca') {
+    s.preset = 'random';
+    s.tourX = (ri(0, 15) + 0.5) / 16; s.rule = CA_TOUR[Math.floor(s.tourX * 16)];
+    s.rate = pick([2, 3, 4, 6, 8, 12, 18, 25]); s.mode = pick(['spec', 'wave', 'rhythm']); s.seed = pick(['one', 'random']);
+    s.f0 = pick([41.2, 55, 65.41, 73.42, 82.41, 98, 110, 130.81]); s.bright = rnd(0.3, 0.8); s.mut = pick([0, 0, 0.05, 0.15, 0.3]); s.dens = rnd(0.2, 0.7); s.glide = rnd(0.2, 1);
+    s.seedNum = (Math.random() * 4294967295) >>> 0 || 1;
+  } else {
+    // look for a c near the boundary of the set: outside, but slow to escape, or inside a bulb
+    s.preset = 'random';
+    if (s.set === 'j') s.set = 'm';
+    s.view.m = { re: -0.65, im: 0, zoom: 1 }; s.power = pick([2, 2, 2, 3]);
+    let best = null;
+    const keep = [s.cr, s.ci];
+    for (let k = 0; k < 400 && !best; k++) {
+      const cr = rnd(-2, 0.6), ci = rnd(-1.2, 1.2);
+      let zr = 0, zi = 0, n = 0;
+      for (; n < 300; n++) { const q = zpow(zr, zi, s.power); zr = q[0] + cr; zi = q[1] + ci; if (zr * zr + zi * zi > 1000) break; }
+      if (n >= 12 && n < 300) best = [cr, ci];
+      else if (n >= 300 && Math.random() < 0.4) {   // bounded: keep it only if it cycles, wanders, or rings for a while
+        s.cr = cr; s.ci = ci; orbAnalyze();
+        if (orbInfo.kind === 'cycle' || orbInfo.kind === 'chaos' || (orbInfo.kind === 'fixed' && orbInfo.mag > 0.9)) best = [cr, ci];
+      }
+    }
+    [s.cr, s.ci] = best || keep;
+    s.step = pick([440, 660, 1200, 2000, 3300, 5500]); s.reseed = pick([0, 0, 2, 6, 55, 110]); s.angle = ri(0, 45);
+  }
+  sendParams(e, paramsFor(e, s));
+  send({ type: 'reseed', engine: e });
+  afterStateChange(e);
+}
+$('rand').addEventListener('click', randomize);
+
+/* ---------- offline render (test hook) ---------- */
+async function renderOffline(engineId, presetId, seconds, opts) {
+  const E = ENG[engineId];
+  if (!E) throw new Error('Unknown engine ' + engineId);
+  const pre = E.presets.find(p => p.id === presetId) || E.presets[0];
+  const sr = 44100, secs = Math.max(0.1, +seconds || 4), len = Math.round(sr * secs);
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oc = new OC(2, len, sr);
+  await loadWorklet(oc);
+  const params = paramsFor(engineId, stateFromPreset(engineId, pre));
+  const n = new AudioWorkletNode(oc, 'chaos-formulas', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+    processorOptions: { engine: engineId, params, playing: true, offline: true, testNaNAt: opts && Number.isFinite(opts.testNaNAt) ? opts.testNaNAt : -1 } });
+  const ch = buildChain(oc, opts && Number.isFinite(opts.volumeDb) ? opts.volumeDb : DEFAULT_VOL);
+  n.connect(ch.gain); ch.out.connect(oc.destination);
+  const buf = await oc.startRendering();
+  return { sampleRate: sr, left: buf.getChannelData(0), right: buf.getChannelData(1) };
+}
+window.__CHAOS = {
+  engines: ENGINE_IDS.map(id => ({ id, name: ENG[id].name, presets: ENG[id].presets.map(p => ({ id: p.id, name: p.name })) })),
+  render: (engineId, presetId, seconds) => renderOffline(engineId, presetId, seconds),
+  renderWith: renderOffline,
+  compileFormula: src => { const r = SH.compileFormula(src); return r.fn ? { ok: true } : { ok: false, err: r.err }; },
+  get workletVia() { return workletVia; },
+  live: () => {
+    let rms = 0;
+    if (anL && ctx) { anL.getFloatTimeDomainData(bufL); anR.getFloatTimeDomainData(bufR); for (let i = 0; i < bufL.length; i++) rms += bufL[i] * bufL[i] + bufR[i] * bufR[i]; rms = Math.sqrt(rms / (2 * bufL.length)); }
+    return { state: ctx ? ctx.state : 'none', playing: S.playing, engine: S.engine, rms };
+  },
+};
+
+/* ---------- init ---------- */
+readColors();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); rasLUT = null; }); } catch (e) {}
+new MutationObserver(() => { readColors(); rasLUT = null; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const refit = () => { fitCanvas(padCv); fitCanvas(visCv); dirtyPad = true; dirtyVis = true; if (S.engine === 'orb') scheduleMap(); };
+if (window.ResizeObserver) { const ro = new ResizeObserver(refit); ro.observe(padCv); ro.observe(visCv); } else window.addEventListener('resize', refit);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirtyPad = true; dirtyVis = true; });
+byteCompile(); caPreview(); orbAnalyze();
+updateEngineUI(); updatePlayUI(); updateStatus();
+refit();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

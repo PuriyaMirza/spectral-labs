@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chaos Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Michroma&display=swap">
+<style>
+:root{
+  --panel:#E1E3E4; --module:#F4F5F5; --ink:#1A1E22; --muted:#5B6269; --line:#CBD0D3;
+  --screen:#161B20; --screen-ink:#9AA4AE; --grid:#262D34;
+  --src:#2C6BD3; --xf:#D47A14; --ren:#CC3B2A; --mod:#6A4BD1; --on-accent:#FFFFFF; --ren-soft:#F4C6BE;
+  --pad:#FBFBFA; --pad-edge:#C3C8CC; --pad-on:#F6D3CC; --shade:rgba(10,14,18,.22);
+  --f-display:"Michroma","Eurostile","Arial",sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"Azeret Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+    --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+    --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+    --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --panel:#1A1E22; --module:#22272C; --ink:#E5E8EB; --muted:#98A1A9; --line:#353C43;
+  --screen:#0C0F12; --screen-ink:#8E98A2; --grid:#1C232A;
+  --src:#6C9EFF; --xf:#F0A23A; --ren:#FF6A55; --mod:#A88CFF; --on-accent:#0C0F12; --ren-soft:#EBA89D;
+  --pad:#2B3137; --pad-edge:#424A52; --pad-on:#4D2924; --shade:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:14px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.crumbs a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.crumbs a:hover,.crumbs a:focus-visible{color:var(--ink);text-decoration:underline}
+.mark{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.12em;text-transform:uppercase;line-height:1.25}
+.sub{margin:6px 0 0;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.module{background:var(--module);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.tag{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:400;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--dot,var(--line));box-shadow:inset 0 0 0 2.5px var(--shade)}
+.tag.src{--dot:var(--src)} .tag.xf{--dot:var(--xf)} .tag.ren{--dot:var(--ren)} .tag.mod{--dot:var(--mod)}
+a:focus-visible,.btn:focus-visible{outline:2px solid var(--src);outline-offset:2px}
+.cards{display:grid;gap:14px}
+@media (min-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.module h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:16px;letter-spacing:.1em;text-transform:uppercase}
+.module p{margin:0;color:var(--muted);font-size:14px} .module ul{margin:0;padding-left:18px;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1 var(--f-body);text-decoration:none}
+.btn.go{background:var(--ink);border-color:var(--ink);color:var(--on-accent)}
+.note{margin:0;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+<p class="crumbs"><a href="../">Spectral Lab</a><span>/</span><span>Chaos Lab</span></p>
+<header><h1 class="mark">Chaos Lab</h1><p class="sub">experimental instruments built from chaotic math · beside Spectral Lab</p></header>
+<div class="cards">
+<section class="module" aria-labelledby="c-att">
+  <p class="tag mod">Flows and maps</p>
+  <h2 id="c-att">Attractors</h2>
+  <p>Chaotic systems run as oscillators. The pad's background maps where each one turns chaotic, so you can steer straight for the edge.</p>
+  <ul><li><b>Lorenz</b>: the butterfly attractor; two copies, left and right, drift in and out of sync.</li><li><b>Chua</b>: the double-scroll circuit, from periodic windows to full chaos.</li><li><b>Maps</b>: logistic and Hénon maps; slow clocks play melodies, fast clocks become a waveform.</li></ul>
+  <div class="acts"><a class="btn go" href="attractors.html">Open Attractors</a><a class="btn" href="research-attractors.html">Research notes</a></div>
+</section>
+<section class="module" aria-labelledby="c-for">
+  <p class="tag xf">Formulas and feedback</p>
+  <h2 id="c-for">Formulas</h2>
+  <p>A one-line formula, a cellular-automaton rule or a point in the Mandelbrot set becomes the waveform.</p>
+  <ul><li><b>Bytebeat</b>: edit the formula live; the pad moves two numbers inside it.</li><li><b>Automaton</b>: rules 0–255 evolve as spectra, waves or rhythms.</li><li><b>Orbit</b>: z → z² + c, real part left, imaginary part right.</li></ul>
+  <div class="acts"><a class="btn go" href="formulas.html">Open Formulas</a><a class="btn" href="research-formulas.html">Research notes</a></div>
+</section>
+
+</div>
+<p class="note">Start with the volume low and raise it slowly: chaotic systems can change level suddenly. Each page has a limiter, but your ears are the real safety net.</p>
+</main>
+</body>
+</html>
